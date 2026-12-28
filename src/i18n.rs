@@ -266,6 +266,7 @@ fn literal(s: &str) -> Option<&'static str> {
         "Введите домен без пути, например gitlab.com" => "Enter a domain only, e.g. gitlab.com",
         "Сначала уберите один из 12 сервисов кнопкой ×." => "Click × to remove one of the 12 services first.",
         "Пока нет готовых проверок. Добавьте свой сайт ниже." => "No checks available. Add a custom site below.",
+        "Pulse · ДЕМО" => "Pulse · DEMO",
         "Pulse 1.0 · ДЕМО" => "Pulse 1.0 · DEMO",
         "Нет данных OpenWrt" => "No OpenWrt data",
         "Статус Fail-Open неизвестен" => "Fail-open status unknown",

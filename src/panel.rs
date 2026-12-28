@@ -202,20 +202,23 @@ unsafe fn draw_status(dc: HDC, s: &State) {
     for (i, h) in [5, 11, 8, 15].into_iter().enumerate() {
         rect(dc, 16 + i as i32 * 5, 24 - h, 3, h, MINT, 3)
     }
+    let (title, version_x) = if config::get().demo() {
+        (i18n::tr("Pulse · ДЕМО"), 149)
+    } else if config::get().has_router() {
+        ("Pulse · OpenWrt".into(), 163)
+    } else {
+        ("Pulse · Mihomo".into(), 159)
+    };
+    left(41, 6, version_x, 14, TEXT, true, &title);
+    let muted = mix(theme::fill(0x11151e), theme::ink(TEXT), 0.56);
     left(
-        41,
-        6,
-        195,
-        14,
-        TEXT,
-        true,
-        if config::get().demo() {
-            "Pulse 1.0 · ДЕМО"
-        } else if config::get().has_router() {
-            "Pulse · OpenWrt"
-        } else {
-            "Pulse · Mihomo"
-        },
+        version_x,
+        8,
+        226,
+        12,
+        muted,
+        false,
+        concat!("v", env!("CARGO_PKG_VERSION")),
     );
     let a = if alerts::wan() == alerts::DOWN || alerts::hot() || session().failed.load(Relaxed) {
         0xff8274
@@ -226,7 +229,7 @@ unsafe fn draw_status(dc: HDC, s: &State) {
     };
     rect(dc, 420, 13, 7, 7, a, 7);
     right(
-        170,
+        227,
         8,
         413,
         12,

@@ -852,13 +852,13 @@ fn main() {
             MessageBoxW(
                 null_mut(),
                 w(&i18n::tr(&e)).as_ptr(),
-                w("Pulse 1.0").as_ptr(),
+                w(concat!("Pulse ", env!("CARGO_PKG_VERSION"))).as_ptr(),
                 MB_OK | MB_ICONERROR,
             );
             std::process::exit(2);
         }
         let profile = config::get().mode.name();
-        let title = w(&format!("Pulse 1.0 · {profile}"));
+        let title = w(&format!("Pulse {} · {profile}", env!("CARGO_PKG_VERSION")));
         let class = w("PulsePreview03");
         if std::env::args().any(|a| a == "--check") {
             let s = data::read();
