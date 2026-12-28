@@ -4,9 +4,9 @@
 
 **Pulse** живёт в трее Windows. Видно, какой сервер Mihomo выбран, как меняется задержка и когда пропала связь. Подключите OpenWrt, чтобы на той же панели следить за трафиком и нагрузкой роутера. Приложение написано на Rust.
 
-[![1.0.5](assets/brand/version.svg)](CHANGELOG.md) ![Windows x64](assets/brand/platform.svg) ![Rust](assets/brand/rust.svg) [![MIT](assets/brand/license.svg)](LICENSE) [![Local build](assets/brand/build.svg)](.github/workflows/check.yml)
+[![1.0.6](assets/brand/version.svg)](CHANGELOG.md) ![Windows x64](assets/brand/platform.svg) ![Rust](assets/brand/rust.svg) [![MIT](assets/brand/license.svg)](LICENSE) [![Local build](assets/brand/build.svg)](.github/workflows/check.yml)
 
-**[Скачать для Windows ↗](https://github.com/maximpalych/Pulse/releases/latest)** · [Переносная версия](https://github.com/maximpalych/Pulse/releases/download/v1.0.5/Pulse-1.0.5-win64.zip) · [Быстрый старт](docs/ru/quick-start.md)
+**[Скачать для Windows ↗](https://github.com/maximpalych/Pulse/releases/latest)** · [Переносная версия](https://github.com/maximpalych/Pulse/releases/download/v1.0.6/Pulse-1.0.6-win64.zip) · [Быстрый старт](docs/ru/quick-start.md)
 
 Сборка без цифровой подписи. Перед установкой [сверьте SHA-256](docs/ru/installation.md). В анимации показаны демонстрационные данные.
 
@@ -58,7 +58,7 @@
 
 **Как защищены данные?** Сохранённые ключи и пароли защищает DPAPI текущей учётной записи Windows. Приложения с теми же правами могут их расшифровать. Не публикуйте профили и журналы. Прямые TCP-замеры могут временно разрешать трафик на роутере.
 
-**Как обновить?** Сохраните доверенный установщик и `Pulse-update.json` рядом. Выберите этот файл через меню обновления в трее. Для переносной версии закройте Pulse и распакуйте новый архив отдельно.
+**Как обновить?** Pulse проверяет GitHub при запуске и раз в сутки. Для ручной проверки откройте меню в трее → **Проверить обновления на GitHub**. [Переход с 1.0.5](docs/ru/installation.md)
 
 **Связаться с автором** · [Telegram @maximpalych](https://t.me/maximpalych) · Discord `maximpalych`
 

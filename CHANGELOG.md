@@ -2,6 +2,11 @@
 
 [English guide](docs/en/release.md) · [На русском](docs/ru/release.md)
 
+## 1.0.6
+
+- Check stable GitHub releases from the tray or automatically. Confirm downloads and installation separately. Local installation from a manifest remains available.
+- Добавлена автоматическая и ручная проверка стабильных релизов GitHub. Загрузка и установка требуют отдельного подтверждения. Сохранена установка из локального файла.
+
 ## 1.0.5
 
 - Separate event matching, filtering and pagination from the Windows view. Read the local log off the UI thread.

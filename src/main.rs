@@ -58,6 +58,7 @@ use windows_sys::Win32::{
 };
 mod adapter;
 mod config;
+mod github_update;
 mod i18n;
 mod mihomo;
 mod settings;
@@ -68,6 +69,7 @@ mod ssh_tcp;
 mod theme;
 mod typeface;
 mod update;
+mod update_ui;
 mod updater;
 
 fn apply_settings(cfg: config::Config, key: String) -> Result<(), &'static str> {
@@ -636,11 +638,12 @@ unsafe extern "system" fn proc(h: HWND, msg: u32, wp: usize, lp: isize) -> isize
                 );
                 AppendMenuW(menu, MF_SEPARATOR, 0, null());
                 AppendMenuW(menu, MF_STRING, 12, w(&i18n::tr("Настройки\tF1")).as_ptr());
+                update_ui::append_menu(menu);
                 AppendMenuW(
                     menu,
-                    MF_STRING,
+                    MF_STRING | update_ui::disabled(),
                     13,
-                    w(&i18n::tr("Установить обновление…")).as_ptr(),
+                    w(&i18n::tr("Установить из файла…")).as_ptr(),
                 );
                 if config::get().demo() {
                     for (id, label, active) in [
@@ -679,6 +682,8 @@ unsafe extern "system" fn proc(h: HWND, msg: u32, wp: usize, lp: isize) -> isize
                     }
                     12 => settings::show(),
                     13 => updater::choose(h),
+                    14 => update_ui::check(h, true),
+                    15 => update_ui::toggle(h),
                     9 => toggle_globe(h),
                     8 => site::open(),
                     7 => {
@@ -722,6 +727,8 @@ unsafe extern "system" fn proc(h: HWND, msg: u32, wp: usize, lp: isize) -> isize
         WM_PAINT => draw(h),
         WM_MOUSEMOVE => pointer::moved(h, lp),
         WM_MOUSELEAVE => pointer::reset(h),
+        WM_TIMER if wp == update_ui::DAILY => update_ui::check(h, false),
+        WM_TIMER if wp == update_ui::RESULT => update_ui::finish(h),
         WM_TIMER if wp == GLOBE_TIMER => rotate(h),
 
         WM_TIMER if wp == 793 => {
@@ -932,6 +939,7 @@ fn main() {
                 lifecycle::finish();
                 return;
             }
+            update_ui::startup(h);
             if !std::env::args().any(|a| a == "--tray" || a == "--settings") {
                 popup(h)
             }

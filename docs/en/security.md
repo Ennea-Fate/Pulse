@@ -11,3 +11,7 @@
 Open `%LOCALAPPDATA%\PulsePreview03` in Explorer. Both distributions use this directory. Windows DPAPI protects `profile.dpapi` for the current account. Programs running as that user may still access it. Plaintext `events.txt` and rotated logs may include names and times.
 
 To erase data, disable startup, exit from the tray, preserve any needed encrypted archives and verify the folder contents before removal. Never attach the folder to an issue. [Report a vulnerability](../../SECURITY.md).
+
+## GitHub updates
+
+GitHub sees the IP address used to check for releases. Pulse does not send your router password, controller key or profile. Pulse verifies file sizes and SHA-256 hashes against release metadata. These checks cannot protect against a compromised publisher account. Setup is unsigned.

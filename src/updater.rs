@@ -65,6 +65,13 @@ unsafe fn install(h: HWND) -> Result<(), &'static str> {
     let n = buf.iter().position(|v| *v == 0).unwrap_or(buf.len());
     let path = std::path::PathBuf::from(std::ffi::OsString::from_wide(&buf[..n]));
     let package = update::open(&path)?;
+    confirm_package(h, &package).map(|_| ())
+}
+
+pub(super) unsafe fn confirm_package(
+    h: HWND,
+    package: &update::Package,
+) -> Result<bool, &'static str> {
     let heading = w(&format!(
         "Pulse {} → {}",
         env!("CARGO_PKG_VERSION"),
@@ -83,7 +90,7 @@ unsafe fn install(h: HWND) -> Result<(), &'static str> {
         MB_YESNO | MB_DEFBUTTON2 | MB_ICONWARNING,
     ) != IDYES
     {
-        return Ok(());
+        return Ok(false);
     }
     let dir = std::env::current_exe()
         .ok()
@@ -115,7 +122,7 @@ unsafe fn install(h: HWND) -> Result<(), &'static str> {
         return Err("Не удалось запустить установщик");
     }
     PostMessageW(h, WM_APP + 4, 0, 0);
-    Ok(())
+    Ok(true)
 }
 pub unsafe fn choose(h: HWND) {
     if let Err(e) = install(h) {

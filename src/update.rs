@@ -15,9 +15,9 @@ use windows_sys::Win32::Storage::FileSystem::{
     FILE_SHARE_READ, FILE_SHARE_WRITE,
 };
 
-const MANIFEST: &str = "Pulse-update.json";
-const MAX_JSON: u64 = 16 * 1024;
-const MAX_SETUP: u64 = 64 * 1024 * 1024;
+pub(crate) const MANIFEST: &str = "Pulse-update.json";
+pub(crate) const MAX_JSON: u64 = 16 * 1024;
+pub(crate) const MAX_SETUP: u64 = 64 * 1024 * 1024;
 const LOCAL: &str = "Выберите Pulse-update.json на локальном диске";
 const INVALID: &str = "Некорректное описание обновления";
 const OLD: &str = "Эта версия Pulse уже установлена или устарела";
@@ -34,7 +34,7 @@ struct Manifest {
     sha256: String,
 }
 
-fn version(text: &str) -> Option<[u32; 3]> {
+pub(crate) fn version(text: &str) -> Option<[u32; 3]> {
     let mut parts = text.split('.');
     let mut numbers = [0; 3];
     for n in &mut numbers {
@@ -201,7 +201,7 @@ fn verify(path: &Path) -> Result<PathBuf, &'static str> {
 pub fn open(path: &Path) -> Result<Package, &'static str> {
     open_for(path, env!("CARGO_PKG_VERSION"))
 }
-fn open_for(path: &Path, current: &str) -> Result<Package, &'static str> {
+pub(crate) fn open_for(path: &Path, current: &str) -> Result<Package, &'static str> {
     if path.file_name().is_none_or(|n| n != MANIFEST) {
         return Err(LOCAL);
     }
