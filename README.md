@@ -37,7 +37,11 @@ On a dual-core router we measured only this client's SSH session and its child p
 2. Choose one connection method.
     - **Mihomo** — enter a running controller URL such as `http://127.0.0.1:9090` and its API secret if set. Use trusted HTTPS for remote access. Pulse does not install a VPN.
     - **OpenClash alternative** — enter the private router IPv4 and root SSH password. Verify the host fingerprint independently before accepting. Configure WAN and LAN interfaces under OpenWrt.
-3. Test the connection, pick a monitored group and start in read-only mode. Save and click the tray icon. For English, open F1 → «Оформление» → English → «Сохранить».
+3. Connect to the controller, choose a server group and leave **Read-only** enabled. Save your settings, then click the Pulse icon in the system tray.
+
+> **Switch to English**
+>
+> Pulse starts in Russian. With the dashboard open, press **F1**, select the **Display** tab (Оформление), choose **English** and click **Save** (Сохранить).
 
 ## Compatibility
 
