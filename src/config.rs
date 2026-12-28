@@ -368,7 +368,7 @@ pub fn init() -> Result<(), String> {
         Ok(v) => v,
         Err(e) => {
             unsafe {
-                windows_sys::Win32::UI::WindowsAndMessaging::MessageBoxW(null_mut(),w(&format!("{e}. Файл сохранён. Закройте мастер без сохранения, чтобы повторить запуск позже.")).as_ptr(),w("Pulse 1.0").as_ptr(),48);
+                windows_sys::Win32::UI::WindowsAndMessaging::MessageBoxW(null_mut(),w(&format!("{e}. Файл сохранён. Закройте мастер без сохранения, чтобы повторить запуск позже.")).as_ptr(),w(concat!("Pulse ",env!("CARGO_PKG_VERSION"))).as_ptr(),48);
             }
             None
         }
@@ -388,13 +388,7 @@ fn startup_command() -> Result<String, &'static str> {
 }
 const RUN_NAME: &str = "PulsePreview03";
 const STARTUP_ERROR: &str = "Не удалось изменить автозапуск Pulse";
-fn startup(enable: bool) -> Result<(), &'static str> {
-    startup_at(
-        r"Software\Microsoft\Windows\CurrentVersion\Run",
-        &startup_command()?,
-        enable,
-    )
-}
+const RUN_PATH: &str = r"Software\Microsoft\Windows\CurrentVersion\Run";
 fn run_entry(path: &[u16], name: &[u16]) -> Result<Option<Vec<u16>>, &'static str> {
     let mut value = vec![0u16; 32768];
     let mut bytes = (value.len() * 2) as u32;
@@ -469,6 +463,15 @@ fn isolated_autostart_round_trip() {
     assert_eq!(run_entry(&path.0, &name), Ok(None));
     startup_at(&location, &command, true).unwrap();
     assert_eq!(run_entry(&path.0, &name), Ok(Some(w(&command))));
+    // A replacement failure must not discard the entry of a different copy.
+    let temp = std::env::temp_dir().join(format!("pulse-registry-test-{ns}"));
+    std::fs::create_dir(&temp).unwrap();
+    let blocked = temp.join("profile.dpapi");
+    std::fs::create_dir(&blocked).unwrap();
+    assert!(replace_profile(&temp, b"blocked", &location, "another copy", true, false).is_err());
+    assert_eq!(run_entry(&path.0, &name), Ok(Some(w(&command))));
+    std::fs::remove_dir(blocked).unwrap();
+    std::fs::remove_dir(temp).unwrap();
     startup_at(&location, "another copy", false).unwrap();
     assert_eq!(run_entry(&path.0, &name), Ok(Some(w(&command))));
     startup_at(&location, &command, false).unwrap();
@@ -504,18 +507,86 @@ pub fn save(mut config: Config, mut key: String) -> Result<(), &'static str> {
     let bytes = crypt(&mut body, true);
     body.fill(0);
     let bytes = bytes?;
-    let tmp = root().join("profile.tmp");
-    std::fs::write(&tmp, bytes).map_err(|_| "Не удалось записать профиль")?;
-    if auto || get().autostart {
-        startup(auto)?;
-    }
-    if std::fs::rename(tmp, root().join("profile.dpapi")).is_err() {
-        if auto != get().autostart {
-            let _ = startup(get().autostart);
+    let was_auto = get().autostart;
+    let cmd = if auto || was_auto {
+        startup_command()?
+    } else {
+        String::new()
+    };
+    replace_profile(&root(), &bytes, RUN_PATH, &cmd, auto, was_auto)
+}
+
+// Keep the path anchored while writing. Never truncate a pre-existing temp
+// file. If replacement fails, restore the actual prior Run entry, which can
+// point to another copy of Pulse.
+fn replace_profile(
+    dir: &std::path::Path,
+    bytes: &[u8],
+    location: &str,
+    command: &str,
+    auto: bool,
+    was_auto: bool,
+) -> Result<(), &'static str> {
+    use std::io::Write;
+    const WRITE: &str = "Не удалось записать профиль";
+    let _guard = crate::update::local_dirs(dir).ok_or(WRITE)?;
+    let tmp = dir.join(format!("profile-{}.tmp", std::process::id()));
+    let mut file = std::fs::File::create_new(&tmp).map_err(|_| WRITE)?;
+    let result = (|| {
+        let written = file.write_all(bytes).and_then(|_| file.sync_all());
+        drop(file);
+        written.map_err(|_| WRITE)?;
+        let previous = if auto || was_auto {
+            let prior = run_entry(&w(location), &w(RUN_NAME))?;
+            startup_at(location, command, auto)?;
+            Some(prior)
+        } else {
+            None
+        };
+        if std::fs::rename(&tmp, dir.join("profile.dpapi")).is_err() {
+            if let Some(prior) = previous {
+                let current = run_entry(&w(location), &w(RUN_NAME))?;
+                if current == auto.then(|| w(command)) {
+                    match prior {
+                        None => startup_at(location, command, false)?,
+                        Some(value) => {
+                            let old =
+                                String::from_utf16(value.strip_suffix(&[0]).unwrap_or(&value))
+                                    .map_err(|_| STARTUP_ERROR)?;
+                            startup_at(location, &old, true)?;
+                        }
+                    }
+                }
+            }
+            return Err("Не удалось заменить профиль");
         }
-        return Err("Не удалось заменить профиль");
+        Ok(())
+    })();
+    if result.is_err() {
+        let _ = std::fs::remove_file(tmp);
     }
-    Ok(())
+    result
+}
+
+#[test]
+fn profile_write_keeps_prior_files_on_failure() {
+    let dir = std::env::temp_dir().join(format!("pulse-profile-test-{}", std::process::id()));
+    std::fs::create_dir(&dir).unwrap();
+    let tmp = dir.join(format!("profile-{}.tmp", std::process::id()));
+    let dest = dir.join("profile.dpapi");
+    std::fs::write(&tmp, b"other").unwrap();
+    let save = || replace_profile(&dir, b"new", "", "", false, false);
+    assert!(save().is_err());
+    assert_eq!(std::fs::read(&tmp).unwrap(), b"other");
+    std::fs::remove_file(&tmp).unwrap();
+    std::fs::create_dir(&dest).unwrap();
+    assert!(save().is_err());
+    assert!(!tmp.exists());
+    std::fs::remove_dir(&dest).unwrap();
+    save().unwrap();
+    assert_eq!(std::fs::read(&dest).unwrap(), b"new");
+    std::fs::remove_file(dest).unwrap();
+    std::fs::remove_dir(dir).unwrap();
 }
 #[test]
 fn encrypted_roundtrip() {

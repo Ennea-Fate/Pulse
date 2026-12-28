@@ -2,6 +2,11 @@
 
 [English guide](docs/en/release.md) · [На русском](docs/ru/release.md)
 
+## 1.0.7
+
+- Coordinate concurrent SSH and CGI checks, keep TCP per device and discard old route measurements. Improve counter validation, profile persistence, update cleanup and downgrade checks.
+- Общие проверки OpenWrt для нескольких ПК, индивидуальные замеры TCP и сброс старых результатов при смене маршрута. Исправлены проверки счётчиков, сохранение профиля, очистка загрузок и защита от понижения версии.
+
 ## 1.0.6
 
 - Check stable GitHub releases from the tray or automatically. Confirm downloads and installation separately. Local installation from a manifest remains available.

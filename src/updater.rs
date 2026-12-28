@@ -16,6 +16,7 @@ fn installed(dir: &std::path::Path) -> bool {
     );
     let mut value = vec![0u16; 32768];
     let mut bytes = (value.len() * 2) as u32;
+    // SAFETY: byte count matches the allocated UTF-16 output and no pointers escape.
     let status = unsafe {
         RegGetValueW(
             HKEY_CURRENT_USER,
@@ -42,6 +43,7 @@ fn separate_portable_from_installed_copy() {
     assert!(!registered_here(dir, ""));
 }
 
+// SAFETY: valid UI owner. The picker borrows its title, filter and path buffer synchronously.
 unsafe fn install(h: HWND) -> Result<(), &'static str> {
     let mut buf = vec![0u16; 32768];
     let title = w(&i18n::tr("Выберите Pulse-update.json на локальном диске"));
@@ -68,6 +70,8 @@ unsafe fn install(h: HWND) -> Result<(), &'static str> {
     confirm_package(h, &package).map(|_| ())
 }
 
+// SAFETY: caller provides the UI owner and retains the locked, validated Package
+// during the dialog and ShellExecuteW. All arguments are nul-terminated UTF-16.
 pub(super) unsafe fn confirm_package(
     h: HWND,
     package: &update::Package,
@@ -124,6 +128,7 @@ pub(super) unsafe fn confirm_package(
     PostMessageW(h, WM_APP + 4, 0, 0);
     Ok(true)
 }
+// SAFETY: called only by the owner thread with its live tray window.
 pub unsafe fn choose(h: HWND) {
     if let Err(e) = install(h) {
         MessageBoxW(

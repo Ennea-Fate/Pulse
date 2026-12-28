@@ -320,11 +320,15 @@ fn details(s: &State) -> String {
     )
 }
 unsafe fn tray(h: HWND, action: u32) {
-    let s = state();
     let mut d: NOTIFYICONDATAW = zeroed();
     d.cbSize = size_of::<NOTIFYICONDATAW>() as _;
     d.hWnd = h;
     d.uID = 1;
+    if action == NIM_DELETE {
+        Shell_NotifyIconW(action, &d);
+        return;
+    }
+    let s = state();
     d.uFlags = NIF_ICON | NIF_MESSAGE | NIF_TIP;
     d.uCallbackMessage = WM_APP + 1;
     let mut pixels = [0u32; 1024];
@@ -361,8 +365,10 @@ unsafe fn tray(h: HWND, action: u32) {
         *a = b
     }
     drop(s);
-    Shell_NotifyIconW(action, &d);
-    DestroyIcon(d.hIcon);
+    if !d.hIcon.is_null() {
+        Shell_NotifyIconW(action, &d);
+        DestroyIcon(d.hIcon);
+    }
 }
 static SCROLL: AtomicUsize = AtomicUsize::new(0);
 static LIMIT: AtomicUsize = AtomicUsize::new(0);
@@ -431,7 +437,9 @@ unsafe fn popup(h: HWND) {
     GetCursorPos(&mut pt);
     let mut mi: MONITORINFO = zeroed();
     mi.cbSize = size_of::<MONITORINFO>() as _;
-    GetMonitorInfoW(MonitorFromPoint(pt, MONITOR_DEFAULTTONEAREST), &mut mi);
+    if GetMonitorInfoW(MonitorFromPoint(pt, MONITOR_DEFAULTTONEAREST), &mut mi) == 0 {
+        return;
+    }
     let r = mi.rcWork;
     let visible = viewport(r.bottom - r.top, zoom());
     let height = px(visible);
@@ -604,6 +612,9 @@ unsafe extern "system" fn proc(h: HWND, msg: u32, wp: usize, lp: isize) -> isize
             }
             WM_RBUTTONUP => {
                 let menu = CreatePopupMenu();
+                if menu.is_null() {
+                    return 0;
+                }
                 let mut pt = zeroed();
                 GetCursorPos(&mut pt);
                 AppendMenuW(
@@ -847,6 +858,9 @@ fn tcp_value(ms: Option<&u64>, header: bool) -> String {
     }
 }
 fn main() {
+    use std::os::windows::io::{FromRawHandle, OwnedHandle};
+    // Keep the singleton alive through worker shutdown, including early exits.
+    let _singleton;
     unsafe {
         if let Err(e) = config::init() {
             MessageBoxW(
@@ -876,16 +890,22 @@ fn main() {
             return;
         }
         let resume = std::env::args().any(|a| a == "--resume");
-        for attempt in 0..=100 {
+        let mut attempt = 0;
+        _singleton = loop {
             let mutex = CreateMutexW(null(), 0, w("Local\\PulsePreview03").as_ptr());
             if mutex.is_null() {
                 return;
             }
-            if GetLastError() != ERROR_ALREADY_EXISTS {
-                break;
+            let existing = GetLastError() == ERROR_ALREADY_EXISTS;
+            // CreateMutexW returned a non-null owned handle even for a
+            // pre-existing object. No other code closes this handle.
+            let handle = OwnedHandle::from_raw_handle(mutex);
+            if !existing {
+                break handle;
             }
-            CloseHandle(mutex);
+            drop(handle);
             if resume && attempt < 100 {
+                attempt += 1;
                 std::thread::sleep(Duration::from_millis(50));
                 continue;
             }
@@ -894,7 +914,7 @@ fn main() {
                 PostMessageW(other, WM_APP + 3, 0, 0);
             }
             return;
-        }
+        };
         SetProcessDpiAwarenessContext(DPI_AWARENESS_CONTEXT_UNAWARE_GDISCALED);
 
         let instance = GetModuleHandleW(null());

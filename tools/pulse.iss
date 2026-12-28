@@ -33,6 +33,11 @@ OutputBaseFilename=Pulse-{#PulseVersion}-Setup
 Compression=lzma2
 SolidCompression=yes
 WizardStyle=modern
+#ifdef PulseTestDir
+SetupMutex=PulseIsolatedTestSetup
+#else
+SetupMutex=PulseSetupA7A2067C
+#endif
 CloseApplications=no
 RestartApplications=no
 SetupLogging=no
@@ -96,6 +101,26 @@ begin
 end;
 
 #endif
+
+// A manually opened setup file does not use the tray's manifest check.
+// Compare the numeric PE versions before touching any installed files.
+function PrepareToInstall(var NeedsRestart: Boolean): String;
+var
+  AppMS, AppLS, SetupMS, SetupLS: Cardinal;
+begin
+  Result := '';
+  if not GetVersionNumbers(ExpandConstant('{srcexe}'), SetupMS, SetupLS) then begin
+    Result := 'Missing Pulse setup version.';
+    Exit;
+  end;
+  if GetVersionNumbers(ExpandConstant('{app}\Pulse.exe'), AppMS, AppLS) then
+    if (AppMS > SetupMS) or ((AppMS = SetupMS) and (AppLS > SetupLS)) then begin
+      if ActiveLanguage = 'russian' then
+        Result := 'Уже установлена более новая версия Pulse.'
+      else
+        Result := 'A newer version of Pulse is already installed.';
+    end;
+end;
 
 function AllowDocument(Name: String): Boolean;
 begin

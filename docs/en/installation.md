@@ -4,16 +4,16 @@
 
 Choose one Windows x64 package. The OpenWrt ZIP contains optional router scripts.
 
-- **Installer** — run `Pulse-1.0.6-Setup.exe` under your own Windows account. Launch Pulse from the shortcut.
-- **Portable** — extract all of `Pulse-1.0.6-win64.zip` to a writable folder and run `Pulse.exe`. The [profile and history](security.md) stay with your Windows account.
+- **Installer** — run `Pulse-1.0.7-Setup.exe` under your own Windows account. Launch Pulse from the shortcut.
+- **Portable** — extract all of `Pulse-1.0.7-win64.zip` to a writable folder and run `Pulse.exe`. The [profile and history](security.md) stay with your Windows account.
 
 Before opening a download, compare the output below with its entry in `SHA256SUMS.txt` from a trusted source. Stop on a mismatch. A matching checksum alone cannot identify the publisher.
 
 In your download folder, run the line matching your file.
 
 ```powershell
-Get-FileHash .\Pulse-1.0.6-Setup.exe -Algorithm SHA256
-Get-FileHash .\Pulse-1.0.6-win64.zip -Algorithm SHA256
+Get-FileHash .\Pulse-1.0.7-Setup.exe -Algorithm SHA256
+Get-FileHash .\Pulse-1.0.7-win64.zip -Algorithm SHA256
 ```
 
 ## GitHub updates

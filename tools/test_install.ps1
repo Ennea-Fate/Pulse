@@ -78,6 +78,15 @@ if (!$hasPrevious) {
     Set-Content -LiteralPath "$appDir\Pulse.exe" -Value 'stale' -Encoding ascii
 }
 Install-TestPackage $Version
+if ($hasPrevious) {
+    $oldSetup = Join-Path $inputDir "Pulse-$previous-Setup.exe"
+    $before = (Get-FileHash -LiteralPath "$appDir\Pulse.exe").Hash
+    $attempt = Start-Process -FilePath $oldSetup -WorkingDirectory $work -PassThru -Wait -WindowStyle Hidden -ArgumentList @('/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART','/NOICONS')
+    if ($attempt.ExitCode -ne 7 -or (Get-FileHash -LiteralPath "$appDir\Pulse.exe").Hash -ne $before) {
+        throw 'Expected PrepareToInstall to reject downgrade before replacing Pulse.exe'
+    }
+    Write-Output 'OK newer executable retained after denied downgrade'
+}
 Assert-TestData
 Uninstall-TestPackage
 Install-TestPackage $Version

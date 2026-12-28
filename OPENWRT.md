@@ -1,6 +1,6 @@
-# Pulse 1.0.6 для OpenWrt
+# Pulse 1.0.7 для OpenWrt
 
-[English guide](https://github.com/maximpalych/Pulse/blob/v1.0.6/docs/en/openwrt.md) · [На русском](https://github.com/maximpalych/Pulse/blob/v1.0.6/docs/ru/openwrt.md)
+[English guide](https://github.com/maximpalych/Pulse/blob/v1.0.7/docs/en/openwrt.md) · [На русском](https://github.com/maximpalych/Pulse/blob/v1.0.7/docs/ru/openwrt.md)
 
 ## Встроенный SSH
 
@@ -32,7 +32,7 @@
 
 ## Расширенный режим
 
-Поместите gateway.lua, checks.lua и telemetry.lua в `/usr/lib/pulse/` с правами 644, refresh в тот же каталог с правами 755. Владелец файлов — root. Создайте `/etc/pulse-monitor.json` с правами 600. Для включения API v2 без дополнительных проверок достаточно `{"version":2}`. Все параметры добавляются в этот объект.
+Поместите gateway.lua, coord.lua, checks.lua и telemetry.lua в `/usr/lib/pulse/` с правами 644, refresh в тот же каталог с правами 755. Владелец файлов — root. Создайте `/etc/pulse-monitor.json` с правами 600. Для включения API v2 без дополнительных проверок достаточно `{"version":2}`. Все параметры добавляются в этот объект.
 
 - **Сайты.** Образец openwrt/example.json содержит 3 контрольных и 12 сервисных доменов. Отредактируйте список перед запуском. Нужны nixio, curl, сертификаты, stat и timeout. Проверьте один цикл командой `/usr/lib/pulse/refresh`. Затем при необходимости добавьте строку `* * * * * /usr/lib/pulse/refresh` в планировщик root. Не запускайте несколько копий задания. Результат хранится в оперативной памяти в /var/run/pulse-monitor/sites.json. После 75 секунд состояние интернета считается неизвестным, после 150 секунд список устаревает. Условия ручного сравнения двух маршрутов описаны в CHECKS.md.
 - **Стабильность.** Pulse берёт до 20 измерений из истории Mihomo. Если есть внешний источник статистики, подключите его по TELEMETRY.md. Расчёт стабильности в Pulse не управляет автовыбором.

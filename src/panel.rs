@@ -491,7 +491,10 @@ unsafe fn live_dashboard(dc: HDC, s: &State) {
 unsafe fn dashboard(dc: HDC) {
     let (prev, v) = router::samples();
     // Copy at most 64 points so GDI never blocks the sampler on its history lock.
-    let history = router::HISTORY.lock().unwrap().clone();
+    let history = router::HISTORY
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner)
+        .clone();
 
     let end = history.back().map(|p| p.time).unwrap_or_default();
     let scale = chart_scale(
@@ -668,13 +671,13 @@ unsafe fn draw_resources(dc: HDC, prev: &serde_json::Value, v: &serde_json::Valu
     .enumerate()
     {
         let x = 15 + i as i32 * 142;
-        let total = v[*key][0].as_f64().unwrap_or(0.);
-        let second = v[*key][1].as_f64().unwrap_or(f64::NAN);
-        let used = if i == 1 { total - second } else { second };
         let pct = if i == 0 {
             router::cpu(prev, v)
         } else {
-            (total > 0. && (0.0..=total).contains(&used)).then_some(100. * used / total)
+            router::counter_pair(&v[*key]).map(|(total, second)| {
+                let used = if i == 1 { total - second } else { second };
+                100.0 * used as f64 / total as f64
+            })
         };
         let val = pct
             .map(|p| format!("{p:.0}%"))

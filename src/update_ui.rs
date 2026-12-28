@@ -1,4 +1,8 @@
 //! All dialogs and tray mutations stay on the window thread.
+//! SAFETY contract for all unsafe helpers: the caller holds the live tray
+//! window and optional menu on the owner thread. Pointers to dialog text
+//! and notification buffers are borrowed for a single synchronous call.
+//! Worker threads send owned messages and never receive window handles.
 use super::*;
 use github_update::Release;
 use std::cell::{Cell, RefCell};

@@ -74,16 +74,22 @@ fn parse(data: &[u8], current: &str) -> Result<Option<Release>, String> {
         }
         Ok(a.clone())
     };
+    let manifest = asset(update::MANIFEST, update::MAX_JSON)?;
+    let setup = asset(&format!("Pulse-{version}-Setup.exe"), update::MAX_SETUP)?;
+    if manifest.id == setup.id {
+        return Err(INVALID.into());
+    }
     Ok(Some(Release {
         version: version.into(),
-        manifest: asset(update::MANIFEST, update::MAX_JSON)?,
-        setup: asset(&format!("Pulse-{version}-Setup.exe"), update::MAX_SETUP)?,
+        manifest,
+        setup,
     }))
 }
 
 struct Handle(*mut c_void);
 impl Drop for Handle {
     fn drop(&mut self) {
+        // SAFETY: sole owner of a non-null synchronous WinHTTP handle.
         unsafe {
             WinHttpCloseHandle(self.0);
         }
@@ -137,6 +143,8 @@ fn request(
         "Accept: application/vnd.github+json\r\n"
     };
     let headers = w(accept);
+    // SAFETY: synchronous WinHTTP with no callbacks. Input strings live through
+    // calls and each read is bounded by the supplied stack buffer length.
     unsafe {
         let session = handle(WinHttpOpen(
             w(concat!("Pulse/", env!("CARGO_PKG_VERSION"))).as_ptr(),
@@ -248,22 +256,92 @@ fn latest(current: &str) -> Result<Option<Release>, String> {
 }
 
 pub fn check() -> Result<Option<Release>, String> {
+    clean_expired(&std::env::temp_dir(), SystemTime::now());
     latest(env!("CARGO_PKG_VERSION"))
 }
 
 fn verify(path: &Path, asset: &Asset) -> Result<File, String> {
     let (file, len) = update::regular(path).ok_or(SAVE)?;
+    if len != asset.size {
+        return Err(INTEGRITY.into());
+    }
     let hash = update::digest(&file).map_err(|_| INTEGRITY)?;
-    if len != asset.size
-        || asset
-            .digest
-            .as_deref()
-            .and_then(|s| s.strip_prefix("sha256:"))
-            != Some(hash.as_str())
+    if asset
+        .digest
+        .as_deref()
+        .and_then(|s| s.strip_prefix("sha256:"))
+        != Some(hash.as_str())
     {
         return Err(INTEGRITY.into());
     }
     Ok(file)
+}
+
+const MARK: &str = ".pulse-staging";
+const EXPIRES: Duration = Duration::from_secs(7 * 24 * 3600);
+
+// Successful setup needs the files after Pulse exits. Also recover interrupted
+// transfers. Only touch marked, expired download folders, never recurse.
+fn clean_expired(temp: &Path, now: SystemTime) {
+    let Some(_parent) = update::local_dirs(temp) else {
+        return;
+    };
+    let Ok(entries) = fs::read_dir(temp) else {
+        return;
+    };
+    for item in entries.flatten().take(8192) {
+        let dir = item.path();
+        let Some((pid, stamp)) = dir
+            .file_name()
+            .and_then(|n| n.to_str())
+            .and_then(|n| n.strip_prefix("PulseUpdate-"))
+            .and_then(|n| n.split_once('-'))
+        else {
+            continue;
+        };
+        if pid.parse::<u32>().is_err() || stamp.parse::<u128>().is_err() {
+            continue;
+        }
+        let Some(locks) = update::local_dirs(&dir) else {
+            continue;
+        };
+        let mark = dir.join(MARK);
+        let Some((mut f, n)) = update::regular(&mark) else {
+            continue;
+        };
+        if !(5..=17).contains(&n)
+            || f.metadata()
+                .and_then(|m| m.modified())
+                .ok()
+                .and_then(|t| now.duration_since(t).ok())
+                .is_none_or(|age| age < EXPIRES)
+        {
+            continue;
+        }
+        let mut v = String::new();
+        if std::io::Read::read_to_string(&mut f, &mut v).is_err() || update::version(&v).is_none() {
+            continue;
+        }
+        drop(f);
+        for path in [
+            dir.join(format!("Pulse-{v}-Setup.exe")),
+            dir.join(update::MANIFEST),
+            mark,
+        ] {
+            if matches!(path.try_exists(), Ok(false)) {
+                continue;
+            }
+            // Close the non-share-delete verification handle before unlink.
+            if update::regular(&path).is_none() {
+                break;
+            }
+            if fs::remove_file(path).is_err() {
+                break;
+            }
+        }
+        drop(locks);
+        let _ = fs::remove_dir(dir);
+    }
 }
 
 fn stage(release: &Release, current: &str) -> Result<Package, String> {
@@ -278,6 +356,13 @@ fn stage(release: &Release, current: &str) -> Result<Package, String> {
     let _locks = update::local_dirs(&dir).ok_or(SAVE)?;
     let mut created = Vec::new();
     let result = (|| {
+        let mark = dir.join(MARK);
+        let mut owner = File::create_new(&mark).map_err(|_| SAVE)?;
+        created.push(mark);
+        owner
+            .write_all(release.version.as_bytes())
+            .map_err(|_| SAVE)?;
+        drop(owner);
         let mut files = Vec::new();
         for asset in [&release.manifest, &release.setup] {
             let path = dir.join(&asset.name);
@@ -304,8 +389,10 @@ fn stage(release: &Release, current: &str) -> Result<Package, String> {
         Ok(package)
     })();
     if result.is_err() {
-        for file in created {
-            let _ = fs::remove_file(file);
+        for file in created.into_iter().rev() {
+            if fs::remove_file(file).is_err() {
+                break;
+            }
         }
         drop(_locks);
         let _ = fs::remove_dir(dir);
@@ -332,8 +419,9 @@ pub fn discard(package: Package) {
     let locks = update::local_dirs(dir);
     drop(package);
     if locks.is_some() {
-        let _ = fs::remove_file(exe.as_path());
-        let _ = fs::remove_file(dir.join(update::MANIFEST));
+        if fs::remove_file(&exe).is_ok() && fs::remove_file(dir.join(update::MANIFEST)).is_ok() {
+            let _ = fs::remove_file(dir.join(MARK));
+        }
         drop(locks);
         let _ = fs::remove_dir(dir);
     }
@@ -354,6 +442,7 @@ mod tests {
             .unwrap()
             .is_none());
         for (path, value) in [
+            ("/assets/1/id", json!(1)),
             ("/draft", json!(true)),
             ("/prerelease", json!(true)),
             ("/tag_name", json!("v1.0.8-beta")),
@@ -374,11 +463,35 @@ mod tests {
         assert!(test(&dup).is_err());
     }
     #[test]
+    fn cleanup_preserves_unrelated_files() {
+        let root = std::env::temp_dir().join(format!("pulse-cleanup-{}", std::process::id()));
+        fs::create_dir(&root).unwrap();
+        let dir = root.join("PulseUpdate-12-1234567");
+        fs::create_dir(&dir).unwrap();
+        let manifest = dir.join(update::MANIFEST);
+        let keep = dir.join("keep.txt");
+        fs::write(&manifest, b"partial").unwrap();
+        fs::write(&keep, b"user").unwrap();
+        clean_expired(&root, SystemTime::now() + EXPIRES);
+        assert!(manifest.exists());
+        fs::write(dir.join(MARK), "1.0.7").unwrap();
+        clean_expired(&root, SystemTime::now());
+        assert!(manifest.exists());
+        clean_expired(&root, SystemTime::now() + EXPIRES + Duration::from_secs(5));
+        assert!(!manifest.exists());
+        assert_eq!(fs::read(&keep).unwrap(), b"user");
+        fs::remove_file(keep).unwrap();
+        fs::remove_dir(dir).unwrap();
+        fs::remove_dir(root).unwrap();
+    }
+    #[test]
     fn limited_access_is_distinct_from_network_failure() {
         for code in [403, 429] {
             assert_eq!(validate_status(code).unwrap_err(), "GitHub access limited");
         }
-        assert_eq!(validate_status(500).unwrap_err(), NETWORK);
+        for code in [301, 302, 404, 500, 502, 503, 504] {
+            assert_eq!(validate_status(code).unwrap_err(), NETWORK);
+        }
         assert!(validate_status(200).is_ok());
     }
     #[test]

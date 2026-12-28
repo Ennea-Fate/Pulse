@@ -4,9 +4,9 @@
 
 **Pulse** живёт в трее Windows. Видно, какой сервер Mihomo выбран, как меняется задержка и когда пропала связь. Подключите OpenWrt, чтобы на той же панели следить за трафиком и нагрузкой роутера. Приложение написано на Rust.
 
-[![1.0.6](assets/brand/version.svg)](CHANGELOG.md) ![Windows x64](assets/brand/platform.svg) ![Rust](assets/brand/rust.svg) [![MIT](assets/brand/license.svg)](LICENSE) [![Local build](assets/brand/build.svg)](.github/workflows/check.yml)
+[![1.0.7](assets/brand/version.svg)](CHANGELOG.md) ![Windows x64](assets/brand/platform.svg) ![Rust](assets/brand/rust.svg) [![MIT](assets/brand/license.svg)](LICENSE) [![Local build](assets/brand/build.svg)](.github/workflows/check.yml)
 
-**[Скачать для Windows ↗](https://github.com/maximpalych/Pulse/releases/latest)** · [Переносная версия](https://github.com/maximpalych/Pulse/releases/download/v1.0.6/Pulse-1.0.6-win64.zip) · [Быстрый старт](docs/ru/quick-start.md)
+**[Скачать для Windows ↗](https://github.com/maximpalych/Pulse/releases/latest)** · [Переносная версия](https://github.com/maximpalych/Pulse/releases/download/v1.0.7/Pulse-1.0.7-win64.zip) · [Быстрый старт](docs/ru/quick-start.md)
 
 Сборка без цифровой подписи. Перед установкой [сверьте SHA-256](docs/ru/installation.md). В анимации показаны демонстрационные данные.
 
@@ -24,6 +24,8 @@
 На двухъядерном роутере за 89 с учли только SSH-сеанс этого клиента и его дочерние процессы. Сумма RSS может повторно учитывать общие страницы, а 754 замера могут пропустить короткие пики. Работа общих служб Mihomo и ядра вне этих процессов в оценку не входит.
 
 ## Возможности
+
+[Проверки с нескольких ПК](docs/ru/ssh.md)
 
 - Сравнивайте стабильность серверов, вращайте глобус и следите за выбранным маршрутом. Точки на карте условные и зависят от флагов в названиях узлов.
 - Откройте события по **Ctrl+L**. В настройках по **F1** выберите уведомления Windows, язык, масштаб и тему.

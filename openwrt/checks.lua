@@ -123,13 +123,18 @@ function M.run(config,now)
     return state
 end
 
-function M.site(config,input)
+function M.allowed(config,input)
     local host = domain(input)
     local allowed = false
     for _,t in ipairs(targets(config)) do
         if t.host==host then allowed=true break end
     end
-    if not allowed then return {error="denied"} end
+    return allowed
+end
+
+function M.site(config,input)
+    local host=domain(input)
+    if not M.allowed(config,input) then return {error="denied"} end
     local iface,port = config.direct_interface,config.site_proxy_port
     if type(iface)~="string" or #iface>15 or not iface:match("^[a-zA-Z0-9_][a-zA-Z0-9_.%-]*$")
         or type(port)~="number" or port<1 or port>65535 or port%1~=0 then
