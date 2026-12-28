@@ -8,9 +8,18 @@
 
 **[Скачать для Windows ↗](https://github.com/maximpalych/Pulse/releases/latest)** · [Переносная версия](https://github.com/maximpalych/Pulse/releases/download/v1.0.5/Pulse-1.0.5-win64.zip) · [Быстрый старт](docs/ru/quick-start.md)
 
-Сборка без цифровой подписи. Перед установкой [сверьте SHA-256](docs/ru/installation.md). На снимках и в анимациях использованы демонстрационные данные.
+Сборка без цифровой подписи. Перед установкой [сверьте SHA-256](docs/ru/installation.md). В анимации показаны демонстрационные данные.
 
-<p align="center"><img src="assets/screens/home-ru.png" width="444" alt="Панель Pulse с расширенными метриками OpenWrt"></p>
+<p align="center"><img src="assets/screens/pulse-ru.gif" width="444" alt="Pulse показывает трафик, раскрывает список серверов, меняет режим и открывает глобус"></p>
+
+### Нагрузка в фоновом режиме
+
+| Что измеряли | CPU в среднем | ОЗУ в среднем | Пик ОЗУ |
+| --- | ---: | ---: | ---: |
+| **Pulse в трее Windows** | **< 0,01 %** | **26,8 МиБ** | **27,0 МиБ** |
+| Весь роутер OpenWrt | 14,6 % | 190,1 МиБ | 195,4 МиБ |
+
+Замер на тестовой сборке Pulse 1.0.5 с SSH в режиме просмотра. Панель закрыта. За 60 секунд измерили рабочий набор процесса и нагрузку роутера со всеми службами. Вклад Pulse в нагрузку роутера отдельно не измерялся. CPU приложения перепроверили за 30 секунд по процессорному времени Windows на 16 логических процессорах.
 
 ## Возможности
 
@@ -18,21 +27,7 @@
 - Откройте события по **Ctrl+L**. В настройках по **F1** выберите уведомления Windows, язык, масштаб и тему.
 - На совместимом роутере сравнивайте отклик сайта напрямую и через VPN. Следите за скоростями WAN и LAN на отдельных графиках.
 
-[Серверы](assets/screens/expanded.png) · [Глобус](assets/screens/globe.png) · [События](assets/screens/journal.png) · [Проверка сайта](assets/screens/site-ru.png) · [Подключение](assets/screens/connection-ru.png) · [Мониторинг](assets/screens/monitoring-ru.png) · [Светлая тема](assets/screens/light.png) · [English](assets/screens/home.png)
-
-## Pulse в действии
-
-<p align="center"><strong>Трафик WAN и LAN</strong><br>
-<img src="assets/screens/traffic.gif" width="444" alt="Трафик WAN и LAN"></p>
-
-<p align="center"><strong>Вращение глобуса и движение пакетов</strong><br>
-<img src="assets/screens/globe.gif" width="444" alt="Вращение глобуса и движение пакетов"></p>
-
-<p align="center"><strong>Автоматический и ручной выбор сервера</strong><br>
-<img src="assets/screens/mode.gif" width="444" alt="Автоматический и ручной выбор сервера"></p>
-
-<p align="center"><strong>Разворачивание списка серверов</strong><br>
-<img src="assets/screens/servers.gif" width="444" alt="Разворачивание списка серверов"></p>
+[Главный экран](assets/screens/home-ru.png) · [Серверы](assets/screens/expanded.png) · [Глобус](assets/screens/globe.png) · [События](assets/screens/journal.png) · [Проверка сайта](assets/screens/site-ru.png) · [Подключение](assets/screens/connection-ru.png) · [Мониторинг](assets/screens/monitoring-ru.png) · [Светлая тема](assets/screens/light.png) · [English](assets/screens/home.png)
 
 ## Первое подключение
 

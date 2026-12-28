@@ -8,9 +8,18 @@
 
 **[Download for Windows ↗](https://github.com/maximpalych/Pulse/releases/latest)** · [Portable ZIP](https://github.com/maximpalych/Pulse/releases/download/v1.0.5/Pulse-1.0.5-win64.zip) · [Quick start](docs/en/quick-start.md)
 
-Unsigned build. [Verify SHA-256](docs/en/installation.md) before installation. The screenshots and animations below use offline demo data.
+Unsigned build. [Verify SHA-256](docs/en/installation.md) before installation. The animation uses offline demo data.
 
-<p align="center"><img src="assets/screens/home.png" width="444" alt="Pulse dashboard with optional OpenWrt telemetry"></p>
+<p align="center"><img src="assets/screens/pulse.gif" width="444" alt="Pulse showing traffic, expanding the server list, switching modes and rotating the globe"></p>
+
+### Background resource use
+
+| Scope | Avg CPU | Avg RAM | Peak RAM |
+| --- | ---: | ---: | ---: |
+| **Pulse in the Windows tray** | **< 0.01%** | **26.8 MiB** | **27.0 MiB** |
+| Entire OpenWrt router | 14.6% | 190.1 MiB | 195.4 MiB |
+
+Measured on a Pulse 1.0.5 test build with read-only SSH and the panel closed. The 60-second sample covers the process working set and total router load across all services. Pulse’s contribution to router load was not isolated. A separate 30-second check used Windows process time across 16 logical processors for app CPU.
 
 ## Explore Pulse
 
@@ -18,21 +27,7 @@ Unsigned build. [Verify SHA-256](docs/en/installation.md) before installation. T
 - Review events with **Ctrl+L** and configure Windows alerts, theme, scale and language with **F1**.
 - Compare a site's response over direct and VPN routes on a compatible router. Watch WAN and LAN rates change independently.
 
-[Servers](assets/screens/expanded.png) · [Globe](assets/screens/globe.png) · [Events](assets/screens/journal.png) · [Site check](assets/screens/site.png) · [Connection](assets/screens/connection.png) · [Monitoring](assets/screens/monitoring.png) · [Light theme](assets/screens/light.png) · [Russian](assets/screens/home-ru.png)
-
-## Pulse in motion
-
-<p align="center"><strong>WAN and LAN traffic</strong><br>
-<img src="assets/screens/traffic.gif" width="444" alt="WAN and LAN traffic"></p>
-
-<p align="center"><strong>Globe rotation and packet flow</strong><br>
-<img src="assets/screens/globe.gif" width="444" alt="Globe rotation and packet flow"></p>
-
-<p align="center"><strong>Automatic and manual server selection</strong><br>
-<img src="assets/screens/mode.gif" width="444" alt="Automatic and manual server selection"></p>
-
-<p align="center"><strong>Expanding the server list</strong><br>
-<img src="assets/screens/servers.gif" width="444" alt="Expanding the server list"></p>
+[Dashboard](assets/screens/home.png) · [Servers](assets/screens/expanded.png) · [Globe](assets/screens/globe.png) · [Events](assets/screens/journal.png) · [Site check](assets/screens/site.png) · [Connection](assets/screens/connection.png) · [Monitoring](assets/screens/monitoring.png) · [Light theme](assets/screens/light.png) · [Russian](assets/screens/home-ru.png)
 
 ## First connection
 
