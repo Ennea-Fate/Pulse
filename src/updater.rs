@@ -103,7 +103,7 @@ pub(super) unsafe fn confirm_package(
     let local = !installed(&dir);
     let work_dir = w(dir.to_str().ok_or("Не найден путь программы")?);
     let params = w(&format!(
-        "/DIR=\"{}\" {}",
+        "/DIR=\"{}\" /PULSEUPDATE=1 {}",
         dir.display(),
         if local { "/PULSELOCAL=1 /NOICONS" } else { "" }
     ));

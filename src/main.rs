@@ -909,6 +909,10 @@ fn main() {
                 std::thread::sleep(Duration::from_millis(50));
                 continue;
             }
+            // A sign-in or update launch must not pop up an existing tray instance.
+            if std::env::args().any(|a| a == "--tray") {
+                return;
+            }
             let other = FindWindowW(class.as_ptr(), null());
             if !other.is_null() {
                 PostMessageW(other, WM_APP + 3, 0, 0);

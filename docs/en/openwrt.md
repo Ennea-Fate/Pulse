@@ -21,7 +21,7 @@ Verify the CGI account can read the v2 configuration with mode 600. Check owners
 
 ## Checks from multiple PCs
 
-Clients on 1.0.7 reuse recent router results for matching inputs. SSH sends the code on demand. For CGI v2, update the complete set including `coord.lua`. The coordinator needs root, nixio file locking and writable RAM-backed `/tmp`. Pulse creates `pulse-probes-v1` there with mode 0700. Keep it private. SSH backup acknowledgement also needs `flock`.
+Clients on 1.0.8 reuse recent router results for matching inputs. SSH sends the code on demand. For CGI v2, update the complete set including `coord.lua`. The coordinator needs root, nixio file locking and writable RAM-backed `/tmp`. Pulse creates `pulse-probes-v1` there with mode 0700. Keep it private. SSH backup acknowledgement also needs `flock`.
 
 Reuse windows start when work begins. Site batches have a 55-second window, single comparisons 10 seconds and manual SSH VPN probes 3 seconds. Background clients retry later on contention. The kernel releases locks on process exit. Rebooting clears the cache. Distinct routes or inputs can require another check. Coordination errors do not count as successful probes.
 

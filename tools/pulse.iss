@@ -84,17 +84,37 @@ Source: "{#ReleaseDir}\TELEMETRY.md"; DestDir: "{app}"; Flags: ignoreversion; Ch
 Name: "{userprograms}\Pulse"; Filename: "{app}\Pulse.exe"; WorkingDir: "{app}"; Check: not IsPortable
 Name: "{userdesktop}\Pulse"; Filename: "{app}\Pulse.exe"; WorkingDir: "{app}"; Tasks: desktopicon; Check: DesktopShortcutAvailable
 
-[Run]
-Filename: "{app}\Pulse.exe"; Description: "{cm:LaunchProgram,Pulse}"; Flags: postinstall nowait skipifsilent; Check: not IsPortable
-
 #endif
+
+[Run]
+#ifdef PulseTestDir
+  #define TrayTarget PulseTestDir + "\input\probe.exe"
+#else
+  #define TrayTarget "{app}\Pulse.exe"
+Filename: "{app}\Pulse.exe"; Description: "{cm:LaunchProgram,Pulse}"; Flags: postinstall nowait skipifsilent; Check: OfferLaunch
+#endif
+Filename: "{#TrayTarget}"; Parameters: "--tray --resume"; WorkingDir: "{app}"; Flags: nowait runasoriginaluser; Check: ResumeTray
+
 [Code]
+var
+  ResumeAfterUpdate: Boolean;
+
+function ResumeTray: Boolean;
+begin
+  Result := ResumeAfterUpdate;
+end;
+
 function IsPortable: Boolean;
 begin
   Result := ExpandConstant('{param:PULSELOCAL|0}') = '1';
 end;
 
 #ifndef PulseTestDir
+function OfferLaunch: Boolean;
+begin
+  Result := (not IsPortable) and (not ResumeTray);
+end;
+
 function DesktopShortcutAvailable: Boolean;
 begin
   Result := (not IsPortable) and not FileExists(ExpandConstant('{userdesktop}\Pulse.lnk'));
@@ -109,17 +129,24 @@ var
   AppMS, AppLS, SetupMS, SetupLS: Cardinal;
 begin
   Result := '';
+  ResumeAfterUpdate := False;
   if not GetVersionNumbers(ExpandConstant('{srcexe}'), SetupMS, SetupLS) then begin
     Result := 'Missing Pulse setup version.';
     Exit;
   end;
-  if GetVersionNumbers(ExpandConstant('{app}\Pulse.exe'), AppMS, AppLS) then
+  if GetVersionNumbers(ExpandConstant('{app}\Pulse.exe'), AppMS, AppLS) then begin
+    // Older updaters only pass /DIR and optionally /PULSELOCAL.
+    // Infer a legacy update only for an existing, older Pulse binary.
+    ResumeAfterUpdate := (ExpandConstant('{param:PULSEUPDATE|0}') = '1') or
+      ((ExpandConstant('{param:DIR|}') <> '') and
+       ((AppMS < SetupMS) or ((AppMS = SetupMS) and (AppLS < SetupLS))));
     if (AppMS > SetupMS) or ((AppMS = SetupMS) and (AppLS > SetupLS)) then begin
       if ActiveLanguage = 'russian' then
         Result := 'Уже установлена более новая версия Pulse.'
       else
         Result := 'A newer version of Pulse is already installed.';
     end;
+  end;
 end;
 
 function AllowDocument(Name: String): Boolean;

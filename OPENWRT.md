@@ -1,6 +1,6 @@
-# Pulse 1.0.7 для OpenWrt
+# Pulse 1.0.8 для OpenWrt
 
-[English guide](https://github.com/maximpalych/Pulse/blob/v1.0.7/docs/en/openwrt.md) · [На русском](https://github.com/maximpalych/Pulse/blob/v1.0.7/docs/ru/openwrt.md)
+[English guide](https://github.com/maximpalych/Pulse/blob/v1.0.8/docs/en/openwrt.md) · [На русском](https://github.com/maximpalych/Pulse/blob/v1.0.8/docs/ru/openwrt.md)
 
 ## Встроенный SSH
 

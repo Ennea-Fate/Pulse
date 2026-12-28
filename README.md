@@ -4,9 +4,9 @@
 
 **Pulse** is a native Rust app for the Windows tray. See which Mihomo server is active, compare delays and spot outages. Connect OpenWrt to see router load and traffic in the same window.
 
-[![1.0.7](assets/brand/version.svg)](CHANGELOG.md) ![Windows x64](assets/brand/platform.svg) ![Rust](assets/brand/rust.svg) [![MIT](assets/brand/license.svg)](LICENSE) [![Local build](assets/brand/build.svg)](.github/workflows/check.yml)
+[![1.0.8](assets/brand/version.svg)](CHANGELOG.md) ![Windows x64](assets/brand/platform.svg) ![Rust](assets/brand/rust.svg) [![MIT](assets/brand/license.svg)](LICENSE) [![Local build](assets/brand/build.svg)](.github/workflows/check.yml)
 
-**[Download for Windows ↗](https://github.com/maximpalych/Pulse/releases/latest)** · [Portable ZIP](https://github.com/maximpalych/Pulse/releases/download/v1.0.7/Pulse-1.0.7-win64.zip) · [Quick start](docs/en/quick-start.md)
+**[Download for Windows ↗](https://github.com/maximpalych/Pulse/releases/latest)** · [Portable ZIP](https://github.com/maximpalych/Pulse/releases/download/v1.0.8/Pulse-1.0.8-win64.zip) · [Quick start](docs/en/quick-start.md)
 
 Unsigned build. [Verify SHA-256](docs/en/installation.md) before installation. The animation uses offline demo data.
 

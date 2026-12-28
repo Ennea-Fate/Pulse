@@ -2,6 +2,11 @@
 
 [English guide](docs/en/release.md) · [На русском](docs/ru/release.md)
 
+## 1.0.8
+
+- Updates started in Pulse now reopen the installed or portable copy in the tray. The Windows sign-in setting stays unchanged.
+- После обновления из Pulse обычная и переносная версии снова запускаются в трее. Настройка запуска при входе в Windows сохраняется.
+
 ## 1.0.7
 
 - Coordinate concurrent SSH and CGI checks, keep TCP per device and discard old route measurements. Improve counter validation, profile persistence, update cleanup and downgrade checks.
