@@ -862,33 +862,8 @@ fn main() {
     // Keep the singleton alive through worker shutdown, including early exits.
     let _singleton;
     unsafe {
-        if let Err(e) = config::init() {
-            MessageBoxW(
-                null_mut(),
-                w(&i18n::tr(&e)).as_ptr(),
-                w(concat!("Pulse ", env!("CARGO_PKG_VERSION"))).as_ptr(),
-                MB_OK | MB_ICONERROR,
-            );
-            std::process::exit(2);
-        }
-        let profile = config::get().mode.name();
-        let title = w(&format!("Pulse {} · {profile}", env!("CARGO_PKG_VERSION")));
+        // Keep the legacy mutex so 1.0.7 cannot write during migration.
         let class = w("PulsePreview03");
-        if std::env::args().any(|a| a == "--check") {
-            let s = data::read();
-            if std::fs::write(
-                config::profile().join("check.txt"),
-                format!("{} · {}\n{}", profile, s.label, clean(&s.now)),
-            )
-            .is_err()
-            {
-                std::process::exit(2);
-            }
-            if !s.enabled {
-                std::process::exit(1)
-            }
-            return;
-        }
         let resume = std::env::args().any(|a| a == "--resume");
         let mut attempt = 0;
         _singleton = loop {
@@ -902,6 +877,13 @@ fn main() {
             let handle = OwnedHandle::from_raw_handle(mutex);
             if !existing {
                 break handle;
+            }
+            // Parallel diagnostics are safe only after migration.
+            if std::env::args().any(|a| a == "--check") {
+                if config::root().is_dir() {
+                    break handle;
+                }
+                std::process::exit(2);
             }
             drop(handle);
             if resume && attempt < 100 {
@@ -919,6 +901,32 @@ fn main() {
             }
             return;
         };
+        if let Err(e) = config::init() {
+            MessageBoxW(
+                null_mut(),
+                w(&i18n::tr(&e)).as_ptr(),
+                w(concat!("Pulse ", env!("CARGO_PKG_VERSION"))).as_ptr(),
+                MB_OK | MB_ICONERROR,
+            );
+            std::process::exit(2);
+        }
+        let profile = config::get().mode.name();
+        let title = w(&format!("Pulse {} · {profile}", env!("CARGO_PKG_VERSION")));
+        if std::env::args().any(|a| a == "--check") {
+            let s = data::read();
+            if std::fs::write(
+                config::profile().join("check.txt"),
+                format!("{} · {}\n{}", profile, s.label, clean(&s.now)),
+            )
+            .is_err()
+            {
+                std::process::exit(2);
+            }
+            if !s.enabled {
+                std::process::exit(1)
+            }
+            return;
+        }
         SetProcessDpiAwarenessContext(DPI_AWARENESS_CONTEXT_UNAWARE_GDISCALED);
 
         let instance = GetModuleHandleW(null());

@@ -4,6 +4,9 @@
 
 ## 1.0.8
 
+- Move the entire Windows profile from PulsePreview03 to Pulse on first launch. Rename owned startup entries where Windows has no saved startup decision.
+- При первом запуске профиль целиком переносится из PulsePreview03 в Pulse. Имя записи автозапуска меняется, если Windows не сохранила для неё отдельное решение.
+
 - Updates started in Pulse now reopen the installed or portable copy in the tray. The Windows sign-in setting stays unchanged.
 - После обновления из Pulse обычная и переносная версии снова запускаются в трее. Настройка запуска при входе в Windows сохраняется.
 

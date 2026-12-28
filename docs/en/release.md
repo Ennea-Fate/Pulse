@@ -2,6 +2,8 @@
 
 After you confirm an update in Pulse, the app returns to the tray automatically. This works for portable copies too. Your Windows sign-in preference stays unchanged. Starting in the tray while Pulse is already running leaves the window hidden.
 
+On first launch, both installed and portable 1.0.8 rename `%LOCALAPPDATA%\PulsePreview03` to `%LOCALAPPDATA%\Pulse`.
+
 Starting with 1.0.6, Pulse checks for stable releases at startup and once a day. Right-click the tray icon and clear **Check GitHub at startup and daily** to disable background checks. Choose **Check for updates on GitHub** for a one-time check. Downloading and starting setup each require confirmation.
 
 If you use 1.0.5, upgrade manually once to get this feature.
