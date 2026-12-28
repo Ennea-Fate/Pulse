@@ -1,0 +1,91 @@
+#!/usr/bin/lua
+-- Read-only OpenWrt CGI, no controller credentials or system mutations.
+local json = require("luci.jsonc")
+local fs = require("nixio.fs")
+local function read(path)
+  local f = io.open(path,"r")
+  if not f then return "" end
+  local s = f:read(65536)
+  f:close()
+  return s or ""
+end
+-- Prefer the lowest metric active IPv4 default. A tie across interfaces
+-- is ambiguous on multi-WAN gateways, so leave that choice to the operator.
+local function default_device()
+  local device,best
+  for line in read("/proc/net/route"):gmatch("[^\r\n]+") do
+    local name,flags,metric,mask=line:match("^([%w_%.%-]+)%s+00000000%s+%x+%s+(%x+)%s+%d+%s+%d+%s+(%d+)%s+(%x+)")
+    if name and #name<=15 and name~="lo" and mask=="00000000" and tonumber(flags,16)%2==1 then
+      metric=tonumber(metric)
+      if not best or metric<best then device,best=name,metric
+      elseif metric==best and device~=name then device=nil end
+    end
+  end
+  return device
+end
+local function snapshot()
+  local v={version=1,basic=true,interfaces={}}
+  v.time=tonumber(read("/proc/uptime"):match("^[%d.]+"))
+  if not v.time then return nil end
+  local total,idle,k=0,0,0
+  for n in (read("/proc/stat"):match("^[^\n]+") or ""):gmatch("%d+") do
+    k=k+1
+    if k<=8 then total=total+tonumber(n) end
+    if k==4 or k==5 then idle=idle+tonumber(n) end
+  end
+  if k>=4 then v.cpu={total,idle} end
+  local m=read("/proc/meminfo")
+  local ram,free=tonumber(m:match("MemTotal:%s+(%d+)")),tonumber(m:match("MemAvailable:%s+(%d+)"))
+  if ram and free then v.ram={ram,free} end
+  local temp=tonumber(read("/sys/class/thermal/thermal_zone0/temp"))
+  if temp and temp>0 and temp<150000 then v.cpu_temp=temp end
+  local df=io.popen("(df -k /overlay || df -k /) 2>/dev/null | tail -n 1")
+  if df then
+    local size,used=df:read("*a"):match("^%S+%s+(%d+)%s+(%d+)")
+    df:close()
+    if size and used then v.disk={tonumber(size),tonumber(used)} end
+  end
+  for name in fs.dir("/sys/class/net") do
+    if name:match("^[%w%.%_%-]+$") and name~="lo" then
+      local p="/sys/class/net/"..name.."/"
+      local rx=tonumber(read(p.."statistics/rx_bytes"))
+      local tx=tonumber(read(p.."statistics/tx_bytes"))
+      if rx and tx then v.interfaces[name]={rx,tx,tonumber(read(p.."speed")) or -1} end
+    end
+  end
+  local wan=default_device()
+  if wan and v.interfaces[wan] then v.wan_device=wan end
+  return v
+end
+-- End of shared snapshot collector
+local function reply(status,t)
+  io.write("Status: "..status.."\r\nContent-Type: application/json\r\nCache-Control: no-store\r\n\r\n",json.stringify(t))
+  os.exit(0)
+end
+local addr = os.getenv("REMOTE_ADDR")
+if addr ~= "127.0.0.1" and addr ~= "::1" and os.getenv("HTTPS") ~= "on" then
+  reply("403 Forbidden",{error="transport"})
+end
+local key=read("/etc/pulse-monitor.key"):match("^(%x+)%s*$")
+if not key or #key~=64 or os.getenv("HTTP_AUTHORIZATION")~="Bearer "..key then
+  reply("403 Forbidden",{error="denied"})
+end
+if os.getenv("REQUEST_METHOD")~="GET" then reply("405 Method Not Allowed",{error="method"}) end
+local q=os.getenv("QUERY_STRING") or ""
+local gateway,cfg
+if fs.stat("/etc/pulse-monitor.json") then
+  package.path="/usr/lib/pulse/?.lua;"..package.path
+  gateway=require("gateway")
+  cfg=gateway.config()
+  if not cfg then reply("503 Service Unavailable",{error="config"}) end
+  if q~="" then
+    local result=gateway.query(cfg,q,os.time())
+    if result then reply("200 OK",result) end
+  end
+end
+if q=="internet" then reply("200 OK",{internet="unknown"}) end
+if q~="" then reply("404 Not Found",{error="unsupported"}) end
+local v=snapshot()
+if not v then reply("503 Service Unavailable",{error="uptime"}) end
+if cfg then gateway.extend(cfg,v,os.time()) end
+reply("200 OK",v)

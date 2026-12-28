@@ -1,0 +1,102 @@
+name: Windows checks
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      confirm:
+        description: "To publish, select a version tag and type the identical tag here. Leave empty to test."
+        type: string
+        required: false
+
+permissions:
+  contents: read
+
+jobs:
+  security:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Scan Git history and working tree for secrets
+        working-directory: ${{ runner.temp }}
+        run: |
+          curl -fsSL https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_linux_x64.tar.gz -o scanner.tgz
+          echo '551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb  scanner.tgz' | sha256sum -c -
+          tar xzf scanner.tgz gitleaks
+          ./gitleaks git --redact --log-opts=--all "$GITHUB_WORKSPACE"
+          ./gitleaks dir --redact "$GITHUB_WORKSPACE"
+      - name: Check Cargo.lock against RustSec
+        run: |
+          cargo install cargo-audit --version 0.23.0 --locked
+          cargo audit
+
+  test:
+    runs-on: windows-2022
+    timeout-minutes: 45
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Verify release version
+        run: |
+          $version = python -B -c "import sys; sys.path.insert(0,'tools'); import package; print(package.VERSION)"
+          if ($LASTEXITCODE -or !$version) { throw 'Missing version' }
+          if ($env:GITHUB_REF_TYPE -eq 'tag' -and $env:GITHUB_REF_NAME -cne "v$version") { throw 'Tag mismatch' }
+      - name: Install Lua 5.1 runtime for Python tests
+        run: 'python -m pip install --only-binary=:all: lupa==2.9'
+      - run: cargo fmt --check
+      - run: cargo clippy --locked --all-targets -- -D warnings
+      - name: Python, Lua, architecture, links, source audit, Rust tests and Windows x64 packages
+        run: |
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (!(Test-Path -LiteralPath $iscc)) {
+            choco install innosetup --version=6.4.3 --yes --no-progress
+            if ($LASTEXITCODE) { throw 'Inno Setup installation failed' }
+          }
+          ./BUILD.ps1 -Installer -Iscc $iscc
+          ./tools/test_install.ps1 -Iscc $iscc
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: pulse-release
+          if-no-files-found: error
+          path: |
+            dist/1.0/Pulse-*-Setup.exe
+            dist/1.0/Pulse-*-win64.zip
+            dist/1.0/Pulse-*-OpenWrt.zip
+            dist/1.0/Pulse-*-source.zip
+            dist/1.0/Pulse-update.json
+            dist/1.0/SHA256SUMS.txt
+
+  publish:
+    needs: [test, security]
+    if: github.event_name == 'workflow_dispatch' && github.ref_type == 'tag' && inputs.confirm == github.ref_name
+    runs-on: ubuntu-24.04
+    environment: release
+    permissions:
+      contents: write
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: pulse-release
+          path: release
+      - name: Verify checksums and publish the approved tag
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CONFIRM: ${{ inputs.confirm }}
+        run: |
+          test "$CONFIRM" = "$GITHUB_REF_NAME"
+          test "$(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_REF_NAME" --jq .sha)" = "$GITHUB_SHA"
+          (cd release && sha256sum --strict -c SHA256SUMS.txt)
+          { cat docs/en/release.md; printf '\n\n---\n\n'; cat docs/ru/release.md; } > notes.md
+          gh release create "$GITHUB_REF_NAME" --verify-tag --title "Pulse $GITHUB_REF_NAME" --notes-file notes.md release/*

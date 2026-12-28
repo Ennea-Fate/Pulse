@@ -1,0 +1,66 @@
+[English](README.md) · [Русский](README.ru.md)
+
+![Pulse — From the tray to the router](assets/brand/banner3.png)
+
+**Pulse** is a native Rust app for the Windows tray. See which Mihomo server is active, compare delays and spot outages. Connect OpenWrt to see router load and traffic in the same window.
+
+[![1.0.5](assets/brand/version.svg)](CHANGELOG.md) ![Windows x64](assets/brand/platform.svg) ![Rust](assets/brand/rust.svg) [![MIT](assets/brand/license.svg)](LICENSE) [![Local build](assets/brand/build.svg)](.github/workflows/check.yml)
+
+**[Download for Windows ↗](https://github.com/maximpalych/Pulse/releases/latest)** · [Portable ZIP](https://github.com/maximpalych/Pulse/releases/download/v1.0.5/Pulse-1.0.5-win64.zip) · [Quick start](docs/en/quick-start.md)
+
+Unsigned build. [Verify SHA-256](docs/en/installation.md) before installation. The screenshots and animations below use offline demo data.
+
+<p align="center"><img src="assets/screens/home.png" width="444" alt="Pulse dashboard with optional OpenWrt telemetry"></p>
+
+## Explore Pulse
+
+- Compare server health, rotate the globe and follow the selected route. Map points come from country flags and represent approximate locations.
+- Review events with **Ctrl+L** and configure Windows alerts, theme, scale and language with **F1**.
+- Compare a site's response over direct and VPN routes on a compatible router. Watch WAN and LAN rates change independently.
+
+[Servers](assets/screens/expanded.png) · [Globe](assets/screens/globe.png) · [Events](assets/screens/journal.png) · [Site check](assets/screens/site.png) · [Connection](assets/screens/connection.png) · [Monitoring](assets/screens/monitoring.png) · [Light theme](assets/screens/light.png) · [Russian](assets/screens/home-ru.png)
+
+[![Globe](assets/screens/globe.png)](assets/screens/globe.gif) | [![Servers](assets/screens/expanded.png)](assets/screens/servers.gif) | [![Light](assets/screens/light.png)](assets/screens/light.png)
+--- | --- | ---
+[Rotate globe](assets/screens/globe.gif) | [Expand servers](assets/screens/servers.gif) | [Light theme](assets/screens/light.png)
+
+[Watch traffic](assets/screens/traffic.gif) · [Switch modes](assets/screens/mode.gif)
+
+## First connection
+
+1. On Windows x64, run the per-user installer or extract the entire portable ZIP into a writable folder. On first launch choose **Open demo** or use PowerShell in the app folder to run `.\Pulse.exe --demo` with Pulse closed to explore offline.
+2. Choose one connection method.
+    - **Mihomo** — enter a running controller URL such as `http://127.0.0.1:9090` and its API secret if set. Use trusted HTTPS for remote access. Pulse does not install a VPN.
+    - **OpenClash alternative** — enter the private router IPv4 and root SSH password. Verify the host fingerprint independently before accepting. Configure WAN and LAN interfaces under OpenWrt.
+3. Test the connection, pick a monitored group and start in read-only mode. Save and click the tray icon. For English, open F1 → «Оформление» → English → «Сохранить».
+
+## Compatibility
+
+| Data | Mihomo API | + basic CGI | SSH with OpenClash or extended CGI |
+| --- | --- | --- | --- |
+| Active node, probe history, event log | Yes | Yes | Yes |
+| CPU, RAM, disk, temperature, uptime, WAN/LAN | — | Available sensors | Available sensors |
+| PC TCP probes and site checks | — | — | Optional |
+| Fail-Open status, backups, subscription | — | — | External reports |
+
+Hardware and firmware vary. Traffic needs two samples. Site comparisons require a configured proxy listener. Pulse reports Fail-Open state when supplied by the router.
+
+**VPN control.** With explicit permission, a compatible Selector can change the route for everyone using the group. Auto requires a separate Selector containing the pool and its nodes. Mihomo controls selection.
+
+## FAQ
+
+**Why does TCP succeed when HTTPS fails?** TCP times a connection from your PC to a permitted port. HTTPS reflects Mihomo's configured probe through the node. Check the probe URL and interval if results are missing or stale.
+
+**What is stored?** Windows DPAPI protects saved credentials for your account. Other programs running as you may decrypt them. Keep profiles and logs private. Direct probes may temporarily allow traffic on the router.
+
+**How do I update?** Place the trusted installer and `Pulse-update.json` together. Select the local manifest from the tray update menu. For a portable install, close Pulse and extract the new archive separately.
+
+## Documentation
+
+- [Install](docs/en/installation.md) · [Quick start](docs/en/quick-start.md) · [Mihomo](docs/en/mihomo.md) · [OpenWrt](docs/en/openwrt.md) · [SSH](docs/en/ssh.md)
+- [Telemetry](docs/en/telemetry.md) · [VPN control](docs/en/vpn.md) · [Server health](docs/en/health.md) · [Alerts](docs/en/notifications.md) · [Troubleshooting](docs/en/troubleshooting.md)
+- [Security](docs/en/security.md) · [Architecture](docs/en/architecture.md) · [Build](docs/en/build.md) · [Release notes](docs/en/release.md)
+
+Build on Windows x64 with stable Rust, a linker, PowerShell, Python 3.10+ and Lupa. Run `./BUILD.ps1` from the source root.
+
+[Roadmap](ROADMAP.md) · [Contributing](CONTRIBUTING.md) · [Report a vulnerability](SECURITY.md) · [Third-party notices](THIRD_PARTY.md) · [MIT © maximpalych](LICENSE)

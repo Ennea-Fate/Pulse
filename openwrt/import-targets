@@ -1,0 +1,23 @@
+#!/bin/sh
+# Local administrator task. No controller token, profile contents or firewall writes.
+set -eu
+umask 077
+[ "$#" -eq 2 ] || exit 2
+case "$1" in /*) ;; *) exit 2;; esac
+dir=/var/run/pulse-monitor
+[ -d "$dir" ] || mkdir -m 700 "$dir"
+[ ! -L "$dir" ] && ls -nd "$dir" | awk '$1=="drwx------" && $3==0 {ok=1} END{exit !ok}' || exit 1
+exec 8>"$dir/import.lock"
+flock -n 8 || exit 1
+tmp="$dir/targets.next"
+trap 'rm -f "$tmp"' EXIT
+export PULSE_PROFILE="$1" PULSE_GROUP="$2"
+timeout 45 lua - <<'LUA' >"$tmp"
+package.path="/usr/lib/pulse/?.lua;"..package.path
+local body=assert(require("luci.jsonc").stringify(require("targets").collect()))
+assert(#body>0 and #body<=65536)
+assert(io.write(body))
+assert(io.flush())
+LUA
+test -s "$tmp"
+mv -f "$tmp" "$dir/targets.json"

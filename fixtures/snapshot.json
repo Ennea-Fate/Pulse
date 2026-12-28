@@ -1,0 +1,195 @@
+{
+  "time": 1200,
+  "cpu": [
+    10000,
+    8300
+  ],
+  "cpu_temp": 51000,
+  "ram": [
+    262144,
+    131072
+  ],
+  "disk": [
+    96000,
+    48000
+  ],
+  "eth1": [
+    12500000,
+    450000,
+    1000
+  ],
+  "lan1": [
+    450000,
+    12500000,
+    1000
+  ],
+  "failopen": "normal",
+  "rev": "demo-1",
+  "internet": "up",
+  "checked": 1700000000,
+  "backup": 1699999960,
+  "pc_backup": 1699999960,
+  "sites": [
+    {
+      "kind": "wan",
+      "name": "Google",
+      "ms": 39,
+      "status": 204,
+      "checked": 1700000000,
+      "ok": true,
+      "code": 0
+    },
+    {
+      "kind": "wan",
+      "name": "Cloudflare",
+      "ms": 33,
+      "status": 204,
+      "checked": 1700000000,
+      "ok": true,
+      "code": 0
+    },
+    {
+      "kind": "wan",
+      "name": "Quad9",
+      "ms": 45,
+      "status": 204,
+      "checked": 1700000000,
+      "ok": true,
+      "code": 0
+    },
+    {
+      "kind": "service",
+      "name": "YouTube",
+      "ms": 210,
+      "status": 204,
+      "checked": 1700000000,
+      "ok": true,
+      "code": 0
+    },
+    {
+      "kind": "service",
+      "name": "ChatGPT",
+      "ms": 312,
+      "status": 204,
+      "checked": 1700000000,
+      "ok": true,
+      "code": 0
+    },
+    {
+      "kind": "service",
+      "name": "Wikipedia",
+      "ms": 124,
+      "status": 204,
+      "checked": 1700000000,
+      "ok": true,
+      "code": 0
+    },
+    {
+      "kind": "service",
+      "name": "Telegram",
+      "ms": 186,
+      "status": 204,
+      "checked": 1700000000,
+      "ok": true,
+      "code": 0
+    },
+    {
+      "kind": "service",
+      "name": "Discord",
+      "ms": 153,
+      "status": 204,
+      "checked": 1700000000,
+      "ok": true,
+      "code": 0
+    },
+    {
+      "kind": "service",
+      "name": "Instagram",
+      "ms": 269,
+      "status": 204,
+      "checked": 1700000000,
+      "ok": true,
+      "code": 0
+    },
+    {
+      "kind": "service",
+      "name": "WhatsApp",
+      "ms": 212,
+      "status": 204,
+      "checked": 1700000000,
+      "ok": true,
+      "code": 0
+    },
+    {
+      "kind": "service",
+      "name": "X",
+      "ms": 145,
+      "status": 204,
+      "checked": 1700000000,
+      "ok": true,
+      "code": 0
+    },
+    {
+      "kind": "service",
+      "name": "GitHub",
+      "ms": 154,
+      "status": 204,
+      "checked": 1700000000,
+      "ok": true,
+      "code": 0
+    },
+    {
+      "kind": "service",
+      "name": "Steam",
+      "ms": 136,
+      "status": 204,
+      "checked": 1700000000,
+      "ok": true,
+      "code": 0
+    },
+    {
+      "kind": "service",
+      "name": "Gemini",
+      "ms": 1049,
+      "status": 204,
+      "checked": 1700000000,
+      "ok": true,
+      "code": 0
+    },
+    {
+      "kind": "service",
+      "name": "Spotify",
+      "ms": 180,
+      "status": 204,
+      "checked": 1700000000,
+      "ok": true,
+      "code": 0
+    }
+  ],
+  "events": [
+    {
+      "time": 1699999998,
+      "kind": "vpn",
+      "text": "VPN восстановлен · через Германия",
+      "scope": "route",
+      "phase": "up"
+    },
+    {
+      "time": 1699999935,
+      "kind": "vpn",
+      "text": "Германия не отвечает",
+      "scope": "route",
+      "phase": "down"
+    }
+  ],
+  "subscription": {
+    "status": "ok",
+    "checked": 1699999500,
+    "updated": 1699999400,
+    "result": "applied",
+    "expire": 1702000000,
+    "upload": 500000000,
+    "download": 1500000000,
+    "total": 10000000000
+  }
+}

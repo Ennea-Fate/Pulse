@@ -1,0 +1,68 @@
+# Pulse changelog · История изменений
+
+[English guide](docs/en/release.md) · [На русском](docs/ru/release.md)
+
+## 1.0.5
+
+- Separate event matching, filtering and pagination from the Windows view. Read the local log off the UI thread.
+- Share a session and cancellation signal across workers. Stop scheduling work during shutdown.
+- Break up dashboard and server rendering and share drawing primitives.
+- Separate endpoint validation, SSH transport and OpenClash commands.
+- Detect OpenWrt interface hints and storage layouts. Restrict temporary TCP probes to a verified LAN and the expected firewall chains.
+
+## 1.0.4
+
+- Bound profile reads and service history. Cache local journal pages briefly.
+- Handle failed commands and GDI resources, keep TCP samples aligned with server membership.
+- Align HTTP success criteria, preserve CGI timestamps and validate local domain suffixes.
+- Stream installer verification, unify socket dependencies and enforce installer testing.
+
+## 1.0.3
+
+- Reconnect after SSH transport failures and preserve interface choices.
+- Validate SSH and CGI profile boundaries and avoid duplicate WAN alerts.
+- Keep installed and portable updates separate and protect unrelated startup entries.
+- Tighten the source archive allowlist and refresh third-party notices.
+
+## 1.0.2
+
+- Replaced the Windows loopback bridge with built-in SSH telemetry, site checks, events, group probes, optional direct TCP tests and CMS replication.
+- Windows startup now runs Pulse directly.
+
+## 1.0.1
+
+- Added direct SSH discovery for OpenClash, basic router metrics and controller selection.
+- Prefer a server pool referenced by a compatible selector.
+
+## 1.0.0 · Кандидат на выпуск
+
+- Для установщика добавлен изолированный тест установки, замены файлов предыдущей версии, удаления и повторной установки.
+- В свойствах Pulse.exe видны версия продукта и автор. Сборка формирует контрольные суммы и поддерживает опциональную подпись Windows.
+- Для всех меток глобуса указаны источники или описание условного положения. Координаты можно воспроизвести по инструкции в [THIRD_PARTY.md](THIRD_PARTY.md).
+
+## 0.9.0 · Предварительная версия
+
+- Добавлены лицензия MIT, уведомления о сторонних компонентах и инструкции по сборке и безопасной передаче отчётов об ошибках.
+- Перед обновлением Windows-клиент сверяет версию внутри установщика с версией из файла Pulse-update.json. Установщик по-прежнему нужно получать из доверенного источника.
+- Перед ручным переключением Pulse повторно проверяет группы Mihomo. Если после обновления подписки сервер исчез из группы, переключение отменяется.
+- Деинсталлятор очищает запись автозапуска, только если она относится к удаляемой установке. Профиль и журнал сохраняются.
+- Исправлена кодировка русских сообщений о событиях и стабильности серверов в адаптере OpenWrt.
+- Импорт адресов TCP для OpenWrt корректнее обрабатывает имена групп в UTF-8 и отдельные ошибки DNS.
+
+## 0.6.0
+
+- Установщик для текущего пользователя и ручное обновление из локального пакета.
+- Проверка совместимости групп и диагностика списка TCP.
+
+## 0.5.0
+
+- Английский интерфейс, светлая тема, шесть масштабов от 80 до 150%.
+- Импорт адресов из профиля Mihomo в расширенном адаптере OpenWrt.
+
+## 0.4.0
+
+- Настраиваемые сервисы, уведомления, пороги и интервалы проверок.
+
+## 0.3.0
+
+- Расширенный адаптер OpenWrt и дополнительные показатели роутера.

@@ -1,0 +1,66 @@
+[English](README.md) · [Русский](README.ru.md)
+
+![Pulse — From the tray to the router](assets/brand/banner3.png)
+
+**Pulse** живёт в трее Windows. Видно, какой сервер Mihomo выбран, как меняется задержка и когда пропала связь. Подключите OpenWrt, чтобы на той же панели следить за трафиком и нагрузкой роутера. Приложение написано на Rust.
+
+[![1.0.5](assets/brand/version.svg)](CHANGELOG.md) ![Windows x64](assets/brand/platform.svg) ![Rust](assets/brand/rust.svg) [![MIT](assets/brand/license.svg)](LICENSE) [![Local build](assets/brand/build.svg)](.github/workflows/check.yml)
+
+**[Скачать для Windows ↗](https://github.com/maximpalych/Pulse/releases/latest)** · [Переносная версия](https://github.com/maximpalych/Pulse/releases/download/v1.0.5/Pulse-1.0.5-win64.zip) · [Быстрый старт](docs/ru/quick-start.md)
+
+Сборка без цифровой подписи. Перед установкой [сверьте SHA-256](docs/ru/installation.md). На снимках и в анимациях использованы демонстрационные данные.
+
+<p align="center"><img src="assets/screens/home-ru.png" width="444" alt="Панель Pulse с расширенными метриками OpenWrt"></p>
+
+## Возможности
+
+- Сравнивайте стабильность серверов, вращайте глобус и следите за выбранным маршрутом. Точки на карте условные и зависят от флагов в названиях узлов.
+- Откройте события по **Ctrl+L**. В настройках по **F1** выберите уведомления Windows, язык, масштаб и тему.
+- На совместимом роутере сравнивайте отклик сайта напрямую и через VPN. Следите за скоростями WAN и LAN на отдельных графиках.
+
+[Серверы](assets/screens/expanded.png) · [Глобус](assets/screens/globe.png) · [События](assets/screens/journal.png) · [Проверка сайта](assets/screens/site-ru.png) · [Подключение](assets/screens/connection-ru.png) · [Мониторинг](assets/screens/monitoring-ru.png) · [Светлая тема](assets/screens/light.png) · [English](assets/screens/home.png)
+
+[![Globe](assets/screens/globe.png)](assets/screens/globe.gif) | [![Servers](assets/screens/expanded.png)](assets/screens/servers.gif) | [![Light](assets/screens/light.png)](assets/screens/light.png)
+--- | --- | ---
+[Вращение](assets/screens/globe.gif) | [Список серверов](assets/screens/servers.gif) | [Светлая тема](assets/screens/light.png)
+
+[Графики трафика](assets/screens/traffic.gif) · [Смена режима](assets/screens/mode.gif)
+
+## Первое подключение
+
+1. На Windows x64 запустите установщик для текущего пользователя или распакуйте весь ZIP в доступную для записи папку. При первом запуске выберите «Открыть демо» или закройте Pulse и выполните в PowerShell из папки приложения `.\Pulse.exe --demo`.
+2. Выберите один из двух способов подключения.
+    - **Mihomo** — введите адрес работающего контроллера, например `http://127.0.0.1:9090`, и ключ API, если он задан. Для удалённого контроллера используйте доверенный HTTPS. Pulse не устанавливает VPN.
+    - **Вариант с OpenClash** — введите локальный IPv4 роутера и SSH-пароль root. До подтверждения сверьте отпечаток ключа по независимому каналу. В разделе OpenWrt выберите интерфейсы WAN и LAN.
+3. Проверьте подключение, выберите группу мониторинга и режим «Только просмотр». Сохраните настройки и нажмите на значок в трее.
+
+## Совместимость
+
+| Данные | API Mihomo | + базовый CGI | SSH с OpenClash или расширенный CGI |
+| --- | --- | --- | --- |
+| Выбранный узел, история замеров, журнал | Да | Да | Да |
+| CPU, ОЗУ, диск, температура, аптайм, WAN/LAN | — | По датчикам | По датчикам |
+| TCP с ПК и проверки сайтов | — | — | По настройке |
+| Статус Fail-Open, копии, подписка | — | — | Внешние отчёты |
+
+Доступность метрик зависит от оборудования и прошивки. Для графиков нужны два опроса. Для сравнения маршрутов нужен отдельный прокси на роутере. Статус Fail-Open отображается по отчёту роутера.
+
+**Управление VPN.** Если вы разрешите переключение, совместимая группа Selector изменит маршрут всех её пользователей. Для «Авто» нужен отдельный Selector с пулом и всеми его узлами. Алгоритм выбора задаёт Mihomo.
+
+## Частые вопросы
+
+**Почему TCP работает, а HTTPS нет?** TCP показывает время соединения с разрешённым портом с ПК. HTTPS отражает проверку через узел из истории Mihomo. Если данные устарели или отсутствуют, проверьте адрес и интервал замеров.
+
+**Как защищены данные?** Сохранённые ключи и пароли защищает DPAPI текущей учётной записи Windows. Приложения с теми же правами могут их расшифровать. Не публикуйте профили и журналы. Прямые TCP-замеры могут временно разрешать трафик на роутере.
+
+**Как обновить?** Сохраните доверенный установщик и `Pulse-update.json` рядом. Выберите этот файл через меню обновления в трее. Для переносной версии закройте Pulse и распакуйте новый архив отдельно.
+
+## Документация
+
+- [Установка](docs/ru/installation.md) · [Первый запуск](docs/ru/quick-start.md) · [Mihomo](docs/ru/mihomo.md) · [OpenWrt](docs/ru/openwrt.md) · [SSH](docs/ru/ssh.md)
+- [Метрики](docs/ru/telemetry.md) · [Управление VPN](docs/ru/vpn.md) · [Стабильность](docs/ru/health.md) · [Уведомления](docs/ru/notifications.md) · [Диагностика](docs/ru/troubleshooting.md)
+- [Безопасность](docs/ru/security.md) · [Архитектура](docs/ru/architecture.md) · [Сборка](docs/ru/build.md) · [О выпуске](docs/ru/release.md)
+
+Для сборки на Windows x64 нужны стабильный Rust, линкер, PowerShell, Python 3.10+ и Lupa. Выполните `./BUILD.ps1` из корня исходников.
+
+[Планы](ROADMAP.md) · [Участие в проекте](CONTRIBUTING.md) · [Безопасность](SECURITY.md) · [Сторонние компоненты](THIRD_PARTY.md) · [MIT © maximpalych](LICENSE)

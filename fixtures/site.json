@@ -1,0 +1,13 @@
+{
+  "host": "example.com",
+  "direct": {
+    "ms": 80,
+    "status": 200,
+    "code": 0
+  },
+  "vpn": {
+    "ms": 230,
+    "status": 200,
+    "code": 0
+  }
+}

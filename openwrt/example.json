@@ -1,0 +1,81 @@
+{
+  "version": 2,
+  "tcp_enabled": false,
+  "sites": [
+    {
+      "kind": "wan",
+      "name": "Google",
+      "domain": "www.google.com"
+    },
+    {
+      "kind": "wan",
+      "name": "Яндекс",
+      "domain": "ya.ru"
+    },
+    {
+      "kind": "wan",
+      "name": "Cloudflare",
+      "domain": "www.cloudflare.com"
+    },
+    {
+      "kind": "service",
+      "name": "YouTube",
+      "domain": "www.youtube.com"
+    },
+    {
+      "kind": "service",
+      "name": "ChatGPT",
+      "domain": "chatgpt.com"
+    },
+    {
+      "kind": "service",
+      "name": "OpenAI API",
+      "domain": "api.openai.com"
+    },
+    {
+      "kind": "service",
+      "name": "Telegram",
+      "domain": "telegram.org"
+    },
+    {
+      "kind": "service",
+      "name": "Discord",
+      "domain": "discord.com"
+    },
+    {
+      "kind": "service",
+      "name": "Instagram",
+      "domain": "www.instagram.com"
+    },
+    {
+      "kind": "service",
+      "name": "WhatsApp",
+      "domain": "www.whatsapp.com"
+    },
+    {
+      "kind": "service",
+      "name": "X",
+      "domain": "x.com"
+    },
+    {
+      "kind": "service",
+      "name": "GitHub",
+      "domain": "github.com"
+    },
+    {
+      "kind": "service",
+      "name": "Steam",
+      "domain": "store.steampowered.com"
+    },
+    {
+      "kind": "service",
+      "name": "Gemini",
+      "domain": "gemini.google.com"
+    },
+    {
+      "kind": "service",
+      "name": "Spotify",
+      "domain": "open.spotify.com"
+    }
+  ]
+}

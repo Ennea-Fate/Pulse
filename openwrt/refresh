@@ -1,0 +1,13 @@
+#!/bin/sh
+# Local cron job only. The CGI has no path to invoke it.
+set -eu
+umask 077
+dir=/var/run/pulse-monitor
+[ -d "$dir" ] || mkdir -m 700 "$dir"
+[ ! -L "$dir" ] && [ "$(stat -c '%u:%a' "$dir")" = '0:700' ] || exit 1
+exec timeout 55 /usr/bin/lua -e '
+package.path="/usr/lib/pulse/?.lua;"..package.path
+local gateway=require("gateway")
+local config=assert(gateway.config(),"Invalid Pulse configuration")
+assert(gateway.refresh(config),"No sites configured or cannot update cache")
+'
