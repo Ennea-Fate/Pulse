@@ -14,12 +14,14 @@ Unsigned build. [Verify SHA-256](docs/en/installation.md) before installation. T
 
 ### Background resource use
 
-| Scope | Avg CPU | Avg RAM | Peak RAM |
+| Scope | Avg CPU | Avg RAM | Max sampled RAM |
 | --- | ---: | ---: | ---: |
 | **Pulse in the Windows tray** | **< 0.01%** | **26.8 MiB** | **27.0 MiB** |
-| Entire OpenWrt router | 14.6% | 190.1 MiB | 195.4 MiB |
+| Pulse SSH session and its commands on OpenWrt | 1.42% | ≈ 1.45 MiB | ≈ 6.81 MiB |
 
-Measured on a Pulse 1.0.5 test build with read-only SSH and the panel closed. The 60-second sample covers the process working set and total router load across all services. Pulse’s contribution to router load was not isolated. A separate 30-second check used Windows process time across 16 logical processors for app CPU.
+Pulse 1.0.5 test build in the tray with read-only SSH. Windows working set sampled for 60 s and process CPU time for 30 s across 16 logical processors.
+
+On a dual-core router we measured only this client's SSH session and its child processes over 89 s. Summed RSS can double-count shared pages and 754 samples may miss brief peaks. This excludes work outside those processes, including shared Mihomo services and background kernel work.
 
 ## Explore Pulse
 
