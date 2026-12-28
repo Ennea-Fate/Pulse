@@ -378,6 +378,12 @@ pub fn init() -> Result<(), String> {
         if s.config.ssh() && s.config.router_url == s.config.url {
             s.config.router_key = s.key.clone();
         }
+        if !demo && s.config.autostart && !s.config.read_only {
+            if let Ok(cmd) = startup_command() {
+                // A failed migration must not prevent use of the existing profile.
+                let _ = startup_name(RUN_PATH, APPROVED, &cmd);
+            }
+        }
         let _ = SESSION.set(s);
     }
     std::fs::create_dir_all(profile()).map_err(|e| e.to_string())
@@ -386,7 +392,9 @@ fn startup_command() -> Result<String, &'static str> {
     let exe = std::env::current_exe().map_err(|_| "Не найден путь программы")?;
     Ok(format!(r#""{}" --tray"#, exe.display()))
 }
-const RUN_NAME: &str = "PulsePreview03";
+const RUN_NAME: &str = "Pulse";
+const LEGACY_RUN: &str = "PulsePreview03";
+const APPROVED: &str = r"Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run";
 const STARTUP_ERROR: &str = "Не удалось изменить автозапуск Pulse";
 const RUN_PATH: &str = r"Software\Microsoft\Windows\CurrentVersion\Run";
 fn run_entry(path: &[u16], name: &[u16]) -> Result<Option<Vec<u16>>, &'static str> {
@@ -412,9 +420,58 @@ fn run_entry(path: &[u16], name: &[u16]) -> Result<Option<Vec<u16>>, &'static st
         _ => Err(STARTUP_ERROR),
     }
 }
-fn startup_at(location: &str, command: &str, enable: bool) -> Result<(), &'static str> {
+// Do not rename a registration with a Windows-managed startup decision.
+fn startup_name(
+    location: &str,
+    approved: &str,
+    command: &str,
+) -> Result<&'static str, &'static str> {
     let path = w(location);
-    let name = w(RUN_NAME);
+    let legacy = w(LEGACY_RUN);
+    let cmd = w(command);
+    let current = run_entry(&path, &w(RUN_NAME))?;
+    if run_entry(&path, &legacy)?.as_ref() != Some(&cmd) {
+        return Ok(RUN_NAME);
+    }
+    for name in [&legacy, &w(RUN_NAME)] {
+        let status = unsafe {
+            RegGetValueW(
+                HKEY_CURRENT_USER,
+                w(approved).as_ptr(),
+                name.as_ptr(),
+                RRF_RT_ANY,
+                null_mut(),
+                null_mut(),
+                null_mut(),
+            )
+        };
+        if status != 2 {
+            return Ok(LEGACY_RUN);
+        }
+    }
+    if current.as_ref().is_some_and(|v| v != &cmd) {
+        return Ok(LEGACY_RUN);
+    }
+    if current.is_none() {
+        startup_at(location, RUN_NAME, command, true)?;
+    }
+    if let Err(e) = startup_at(location, LEGACY_RUN, command, false) {
+        if current.is_none() {
+            startup_at(location, RUN_NAME, command, false)?;
+        }
+        return Err(e);
+    }
+    Ok(RUN_NAME)
+}
+
+fn startup_at(
+    location: &str,
+    entry: &str,
+    command: &str,
+    enable: bool,
+) -> Result<(), &'static str> {
+    let path = w(location);
+    let name = w(entry);
     let value = w(command);
     // Installed and portable copies share a Run key. Never delete another copy's entry.
     if !enable && run_entry(&path, &name)?.as_ref() != Some(&value) {
@@ -461,7 +518,19 @@ fn isolated_autostart_round_trip() {
     let command = startup_command().unwrap();
     assert!(command.starts_with('"') && command.ends_with("\" --tray"));
     assert_eq!(run_entry(&path.0, &name), Ok(None));
-    startup_at(&location, &command, true).unwrap();
+    let old_name = w(LEGACY_RUN);
+    let approved = format!(r"{location}-decisions");
+    let decisions = Key(w(&approved));
+    startup_at(&location, LEGACY_RUN, &command, true).unwrap();
+    startup_at(&approved, LEGACY_RUN, "managed", true).unwrap();
+    assert_eq!(startup_name(&location, &approved, &command), Ok(LEGACY_RUN));
+    assert_eq!(run_entry(&path.0, &name), Ok(None));
+    drop(decisions);
+    assert_eq!(startup_name(&location, &approved, "other"), Ok(RUN_NAME));
+    assert_eq!(run_entry(&path.0, &old_name), Ok(Some(w(&command))));
+    assert_eq!(startup_name(&location, &approved, &command), Ok(RUN_NAME));
+    assert_eq!(run_entry(&path.0, &old_name), Ok(None));
+    assert_eq!(startup_name(&location, &approved, &command), Ok(RUN_NAME));
     assert_eq!(run_entry(&path.0, &name), Ok(Some(w(&command))));
     // A replacement failure must not discard the entry of a different copy.
     let temp = std::env::temp_dir().join(format!("pulse-registry-test-{ns}"));
@@ -472,11 +541,11 @@ fn isolated_autostart_round_trip() {
     assert_eq!(run_entry(&path.0, &name), Ok(Some(w(&command))));
     std::fs::remove_dir(blocked).unwrap();
     std::fs::remove_dir(temp).unwrap();
-    startup_at(&location, "another copy", false).unwrap();
+    startup_at(&location, RUN_NAME, "another copy", false).unwrap();
     assert_eq!(run_entry(&path.0, &name), Ok(Some(w(&command))));
-    startup_at(&location, &command, false).unwrap();
+    startup_at(&location, RUN_NAME, &command, false).unwrap();
     assert_eq!(run_entry(&path.0, &name), Ok(None));
-    startup_at(&location, &command, false).unwrap();
+    startup_at(&location, RUN_NAME, &command, false).unwrap();
 }
 pub fn save(mut config: Config, mut key: String) -> Result<(), &'static str> {
     if config.demo() {
@@ -537,23 +606,27 @@ fn replace_profile(
         drop(file);
         written.map_err(|_| WRITE)?;
         let previous = if auto || was_auto {
-            let prior = run_entry(&w(location), &w(RUN_NAME))?;
-            startup_at(location, command, auto)?;
-            Some(prior)
+            let entry = startup_name(location, APPROVED, command)?;
+            let prior = run_entry(&w(location), &w(entry))?;
+            if auto && prior.as_ref().is_some_and(|v| v != &w(command)) {
+                return Err(STARTUP_ERROR);
+            }
+            startup_at(location, entry, command, auto)?;
+            Some((entry, prior))
         } else {
             None
         };
         if std::fs::rename(&tmp, dir.join("profile.dpapi")).is_err() {
-            if let Some(prior) = previous {
-                let current = run_entry(&w(location), &w(RUN_NAME))?;
+            if let Some((entry, prior)) = previous {
+                let current = run_entry(&w(location), &w(entry))?;
                 if current == auto.then(|| w(command)) {
                     match prior {
-                        None => startup_at(location, command, false)?,
+                        None => startup_at(location, entry, command, false)?,
                         Some(value) => {
                             let old =
                                 String::from_utf16(value.strip_suffix(&[0]).unwrap_or(&value))
                                     .map_err(|_| STARTUP_ERROR)?;
-                            startup_at(location, &old, true)?;
+                            startup_at(location, entry, &old, true)?;
                         }
                     }
                 }

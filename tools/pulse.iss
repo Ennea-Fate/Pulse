@@ -173,6 +173,9 @@ begin
       SaveStringToFile(RunKey, 'ok', False);
 #else
     RunKey := 'Software\Microsoft\Windows\CurrentVersion\Run';
+    if RegQueryStringValue(HKCU, RunKey, 'Pulse', Value) then
+      if OwnsStartup(Value) then
+        RegDeleteValue(HKCU, RunKey, 'Pulse');
     if RegQueryStringValue(HKCU, RunKey, 'PulsePreview03', Value) then
       if OwnsStartup(Value) then
         RegDeleteValue(HKCU, RunKey, 'PulsePreview03');

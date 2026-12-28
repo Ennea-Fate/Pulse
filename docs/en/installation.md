@@ -26,7 +26,7 @@ If you use 1.0.5, upgrade manually once to get this feature.
 
 After you confirm an update in Pulse, the app returns to the tray automatically. This works for portable copies too. Your Windows sign-in preference stays unchanged. Starting in the tray while Pulse is already running leaves the window hidden.
 
-In Pulse, press **F1** and open the connection settings. After testing the connection, set the startup option and save. Windows stores the entry as `PulsePreview03`. If you cancel the update, reopen Pulse manually.
+In Pulse, press **F1** and open the connection settings. After testing the connection, set the startup option and save. Windows stores the entry as `Pulse`. If you cancel the update, reopen Pulse manually.
 
 For an installed copy, place the newer setup and matching `Pulse-update.json` together. Right-click the tray icon, select **Install from file…** (the update command in 1.0.5), open the JSON and check the version and path. Pulse exits to start setup. Reopen Pulse yourself if you cancel.
 
