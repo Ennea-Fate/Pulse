@@ -22,13 +22,17 @@
 
 ## Pulse в действии
 
-<p align="center"><img src="assets/screens/traffic.gif" width="555" alt="Трафик WAN и LAN"></p>
+<p align="center"><strong>Трафик WAN и LAN</strong><br>
+<img src="assets/screens/traffic.gif" width="444" alt="Трафик WAN и LAN"></p>
 
-| Вращение глобуса и движение пакетов | Автоматический и ручной выбор сервера |
-| --- | --- |
-| ![Вращение глобуса и движение пакетов](assets/screens/globe.gif) | ![Автоматический и ручной выбор сервера](assets/screens/mode.gif) |
+<p align="center"><strong>Вращение глобуса и движение пакетов</strong><br>
+<img src="assets/screens/globe.gif" width="444" alt="Вращение глобуса и движение пакетов"></p>
 
-<p align="center"><img src="assets/screens/servers.gif" width="555" alt="Разворачивание списка серверов"></p>
+<p align="center"><strong>Автоматический и ручной выбор сервера</strong><br>
+<img src="assets/screens/mode.gif" width="444" alt="Автоматический и ручной выбор сервера"></p>
+
+<p align="center"><strong>Разворачивание списка серверов</strong><br>
+<img src="assets/screens/servers.gif" width="444" alt="Разворачивание списка серверов"></p>
 
 ## Первое подключение
 

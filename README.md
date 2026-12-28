@@ -22,13 +22,17 @@ Unsigned build. [Verify SHA-256](docs/en/installation.md) before installation. T
 
 ## Pulse in motion
 
-<p align="center"><img src="assets/screens/traffic.gif" width="555" alt="WAN and LAN traffic"></p>
+<p align="center"><strong>WAN and LAN traffic</strong><br>
+<img src="assets/screens/traffic.gif" width="444" alt="WAN and LAN traffic"></p>
 
-| Globe rotation and packet flow | Automatic and manual server selection |
-| --- | --- |
-| ![Globe rotation and packet flow](assets/screens/globe.gif) | ![Automatic and manual server selection](assets/screens/mode.gif) |
+<p align="center"><strong>Globe rotation and packet flow</strong><br>
+<img src="assets/screens/globe.gif" width="444" alt="Globe rotation and packet flow"></p>
 
-<p align="center"><img src="assets/screens/servers.gif" width="555" alt="Expanding the server list"></p>
+<p align="center"><strong>Automatic and manual server selection</strong><br>
+<img src="assets/screens/mode.gif" width="444" alt="Automatic and manual server selection"></p>
+
+<p align="center"><strong>Expanding the server list</strong><br>
+<img src="assets/screens/servers.gif" width="444" alt="Expanding the server list"></p>
 
 ## First connection
 
