@@ -20,11 +20,15 @@
 
 [Серверы](assets/screens/expanded.png) · [Глобус](assets/screens/globe.png) · [События](assets/screens/journal.png) · [Проверка сайта](assets/screens/site-ru.png) · [Подключение](assets/screens/connection-ru.png) · [Мониторинг](assets/screens/monitoring-ru.png) · [Светлая тема](assets/screens/light.png) · [English](assets/screens/home.png)
 
-[![Globe](assets/screens/globe.png)](assets/screens/globe.gif) | [![Servers](assets/screens/expanded.png)](assets/screens/servers.gif) | [![Light](assets/screens/light.png)](assets/screens/light.png)
---- | --- | ---
-[Вращение](assets/screens/globe.gif) | [Список серверов](assets/screens/servers.gif) | [Светлая тема](assets/screens/light.png)
+## Pulse в действии
 
-[Графики трафика](assets/screens/traffic.gif) · [Смена режима](assets/screens/mode.gif)
+<p align="center"><img src="assets/screens/traffic.gif" width="555" alt="Трафик WAN и LAN"></p>
+
+| Вращение глобуса и движение пакетов | Автоматический и ручной выбор сервера |
+| --- | --- |
+| ![Вращение глобуса и движение пакетов](assets/screens/globe.gif) | ![Автоматический и ручной выбор сервера](assets/screens/mode.gif) |
+
+<p align="center"><img src="assets/screens/servers.gif" width="555" alt="Разворачивание списка серверов"></p>
 
 ## Первое подключение
 

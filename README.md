@@ -20,11 +20,15 @@ Unsigned build. [Verify SHA-256](docs/en/installation.md) before installation. T
 
 [Servers](assets/screens/expanded.png) · [Globe](assets/screens/globe.png) · [Events](assets/screens/journal.png) · [Site check](assets/screens/site.png) · [Connection](assets/screens/connection.png) · [Monitoring](assets/screens/monitoring.png) · [Light theme](assets/screens/light.png) · [Russian](assets/screens/home-ru.png)
 
-[![Globe](assets/screens/globe.png)](assets/screens/globe.gif) | [![Servers](assets/screens/expanded.png)](assets/screens/servers.gif) | [![Light](assets/screens/light.png)](assets/screens/light.png)
---- | --- | ---
-[Rotate globe](assets/screens/globe.gif) | [Expand servers](assets/screens/servers.gif) | [Light theme](assets/screens/light.png)
+## Pulse in motion
 
-[Watch traffic](assets/screens/traffic.gif) · [Switch modes](assets/screens/mode.gif)
+<p align="center"><img src="assets/screens/traffic.gif" width="555" alt="WAN and LAN traffic"></p>
+
+| Globe rotation and packet flow | Automatic and manual server selection |
+| --- | --- |
+| ![Globe rotation and packet flow](assets/screens/globe.gif) | ![Automatic and manual server selection](assets/screens/mode.gif) |
+
+<p align="center"><img src="assets/screens/servers.gif" width="555" alt="Expanding the server list"></p>
 
 ## First connection
 
