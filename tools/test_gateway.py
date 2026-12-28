@@ -123,6 +123,23 @@ class Gateway(unittest.TestCase):
         self.assertEqual(out.cpu[2], 7)
         self.assertEqual(self.lua.globals().probes, 0)
 
+    def test_utf8_labels_and_controls(self):
+        set_locale = self.lua.eval("os.setlocale")
+        previous = set_locale(None, "ctype")
+        names = ["Яндекс", "a\x00b", "a\nb", "a\x7fb", "a\u0085b"]
+        self.cfg["sites"] = [dict(kind="service", name=n, domain="example.org") for n in names]
+        try:
+            for locale in ("C", "English_United States.1252"):
+                if not set_locale(locale, "ctype"):
+                    continue
+                with self.subTest(locale=locale):
+                    result = self.lua.eval('require("checks").run')(
+                        self.lua.table_from(self.cfg, recursive=True), 2000000000)
+                    self.assertEqual(len(result.sites), 1)
+                    self.assertEqual(result.sites[1].name, names[0])
+        finally:
+            set_locale(previous, "ctype")
+
     def test_probe_limits_and_cache(self):
         result = self.lua.eval('require("checks").run')(self.lua.table_from(self.cfg, recursive=True), 2000000000)
         self.assertEqual(len(result.sites), 15)

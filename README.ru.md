@@ -60,6 +60,8 @@
 
 **Как обновить?** Сохраните доверенный установщик и `Pulse-update.json` рядом. Выберите этот файл через меню обновления в трее. Для переносной версии закройте Pulse и распакуйте новый архив отдельно.
 
+**Связаться с автором** · [Telegram @maximpalych](https://t.me/maximpalych) · Discord `maximpalych`
+
 ## Документация
 
 - [Установка](docs/ru/installation.md) · [Первый запуск](docs/ru/quick-start.md) · [Mihomo](docs/ru/mihomo.md) · [OpenWrt](docs/ru/openwrt.md) · [SSH](docs/ru/ssh.md)

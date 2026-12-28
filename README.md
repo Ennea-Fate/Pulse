@@ -60,6 +60,8 @@ Hardware and firmware vary. Traffic needs two samples. Site comparisons require 
 
 **How do I update?** Place the trusted installer and `Pulse-update.json` together. Select the local manifest from the tray update menu. For a portable install, close Pulse and extract the new archive separately.
 
+**Contact the author** · [Telegram @maximpalych](https://t.me/maximpalych) · Discord `maximpalych`
+
 ## Documentation
 
 - [Install](docs/en/installation.md) · [Quick start](docs/en/quick-start.md) · [Mihomo](docs/en/mihomo.md) · [OpenWrt](docs/en/openwrt.md) · [SSH](docs/en/ssh.md)
