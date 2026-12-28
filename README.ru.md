@@ -1,6 +1,6 @@
 [English](README.md) · [Русский](README.ru.md)
 
-![Pulse — From the tray to the router](assets/brand/banner3.png)
+![Pulse — See where traffic flows.](assets/brand/banner4.png)
 
 **Pulse** живёт в трее Windows. Видно, какой сервер Mihomo выбран, как меняется задержка и когда пропала связь. Подключите OpenWrt, чтобы на той же панели следить за трафиком и нагрузкой роутера. Приложение написано на Rust.
 

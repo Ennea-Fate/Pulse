@@ -1,6 +1,6 @@
 [English](README.md) · [Русский](README.ru.md)
 
-![Pulse — From the tray to the router](assets/brand/banner3.png)
+![Pulse — See where traffic flows.](assets/brand/banner4.png)
 
 **Pulse** is a native Rust app for the Windows tray. See which Mihomo server is active, compare delays and spot outages. Connect OpenWrt to see router load and traffic in the same window.
 
