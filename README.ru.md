@@ -1,6 +1,6 @@
 [English](README.md) · [Русский](README.ru.md)
 
-В этой ветке также доступны [метрики MikroTik RouterOS 7 по SSH](docs/ru/routeros.md).
+В этой ветке доступны [локальный выпуск сертификатов HTTPS для Mihomo](docs/ru/https.md) и [метрики MikroTik RouterOS 7 по SSH](docs/ru/routeros.md).
 
 ![Pulse — See where traffic flows.](assets/brand/banner4.png)
 

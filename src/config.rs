@@ -161,6 +161,13 @@ impl SshKeyLogin {
 }
 
 #[derive(Clone, Serialize, Deserialize)]
+pub struct LocalCa {
+    pub url: String,
+    pub der: Vec<u8>,
+    pub sha256: String,
+}
+
+#[derive(Clone, Serialize, Deserialize)]
 pub struct Config {
     #[serde(default)]
     pub appearance: Appearance,
@@ -168,6 +175,8 @@ pub struct Config {
     pub monitor: Monitor,
     pub mode: Mode,
     pub url: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub controller_ca: Option<LocalCa>,
     pub mihomo: Mihomo,
     pub intervals: Intervals,
     pub notifications: bool,
@@ -191,6 +200,7 @@ impl Default for Config {
             monitor: Monitor::default(),
             mode: Mode::Demo,
             url: "http://127.0.0.1:9090".into(),
+            controller_ca: None,
             mihomo: Mihomo {
                 auto_group: "Auto".into(),
                 selector: "Mode".into(),
@@ -261,6 +271,11 @@ impl Config {
         }
         if !self.demo() {
             crate::endpoint::validate_url(&self.url)?;
+            if let Some(ca) = &self.controller_ca {
+                if ca.url != self.url || !crate::endpoint::endpoint(&self.url)?.2 {
+                    return Err("Сертификат привязан к другому адресу");
+                }
+            }
             if self.has_router() {
                 if let Some(connection) = &self.routeros {
                     if self.ssh()
@@ -374,7 +389,7 @@ pub fn profile() -> PathBuf {
 }
 const PROFILE_LIMIT: usize = 1024 * 1024;
 
-fn crypt(buf: &mut [u8], encrypt: bool) -> Result<Vec<u8>, &'static str> {
+pub(crate) fn crypt(buf: &mut [u8], encrypt: bool) -> Result<Vec<u8>, &'static str> {
     if buf.is_empty() || buf.len() > PROFILE_LIMIT {
         return Err("Некорректный размер профиля");
     }
@@ -666,6 +681,7 @@ fn isolated_autostart_round_trip() {
 }
 pub fn save(mut config: Config, mut key: String) -> Result<(), &'static str> {
     if config.demo() {
+        config.controller_ca = None;
         config.routeros = None;
         key.clear();
         config.router_key.clear();

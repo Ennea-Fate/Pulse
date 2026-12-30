@@ -1,6 +1,6 @@
 [English](README.md) · [Русский](README.ru.md)
 
-This branch also supports [MikroTik RouterOS 7 telemetry over SSH](docs/en/routeros.md).
+This branch supports [local HTTPS certificates for Mihomo](docs/en/https.md) and [MikroTik RouterOS 7 telemetry over SSH](docs/en/routeros.md).
 
 ![Pulse — See where traffic flows.](assets/brand/banner4.png)
 

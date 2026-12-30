@@ -11,6 +11,7 @@ use drawing::{
     WIDTH,
 };
 mod alerts;
+mod certificates;
 mod data;
 mod panel;
 mod pointer;

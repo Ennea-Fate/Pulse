@@ -4,6 +4,9 @@
 
 ## Unreleased
 
+- Generate and renew HTTPS certificates locally or import a private root CA for a specific Mihomo URL. Windows trust remains the default.
+- Добавлены выпуск и перевыпуск HTTPS-сертификатов на ПК и импорт собственного корневого CA для конкретного адреса Mihomo. По умолчанию сертификаты проверяет Windows.
+
 - Add optional read-only RouterOS 7 telemetry over SSH with an independent Mihomo API connection.
 - Добавлена необязательная телеметрия RouterOS 7 по SSH с отдельным подключением к API Mihomo.
 

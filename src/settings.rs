@@ -2,6 +2,8 @@
 use super::*;
 #[path = "monitor_settings.rs"]
 mod monitor;
+#[path = "tls_settings.rs"]
+mod tls;
 use std::cell::RefCell;
 use windows_sys::Win32::UI::{
     Controls::{DRAWITEMSTRUCT, EM_LIMITTEXT, EM_SETSEL, ODS_FOCUS, ODS_SELECTED},
@@ -133,15 +135,19 @@ fn interface_pair(
     (wan, lan)
 }
 
-fn discover_connection(url: &str, key: &str) -> Result<Discovery, &'static str> {
+fn discover_connection(
+    url: &str,
+    key: &str,
+    ca: Option<&config::LocalCa>,
+) -> Result<Discovery, &'static str> {
     if !crate::endpoint::is_ssh(url) {
-        return Ok((mihomo::groups(url, key)?, None));
+        return Ok((mihomo::groups(url, key, ca)?, None));
     }
     if key.is_empty() {
         return Err("Введите пароль SSH");
     }
     crate::ssh::trust(url)?;
-    let groups = mihomo::groups(url, key)?;
+    let groups = mihomo::groups(url, key, None)?;
     let v = mihomo::report(url, key, mihomo::Report::Snapshot)?;
     let cfg = config::get();
     let keep = cfg.url == url && cfg.router_url == url && config::secret().as_deref() == Ok(key);
@@ -177,6 +183,7 @@ fn compatible_selectors(groups: &[mihomo::Group], index: usize) -> Vec<String> {
 }
 #[derive(Default)]
 struct Form {
+    tls: tls::State,
     preferences: monitor::Preferences,
     second: bool,
     editing_router: bool,
@@ -198,6 +205,9 @@ struct Form {
 thread_local! {static FORM:RefCell<Form>=RefCell::new(Form::default());}
 static WINDOW: AtomicUsize = AtomicUsize::new(0);
 fn checked(id: i32) -> bool {
+    if matches!(id, tls::SYSTEM | tls::KEEP) {
+        return tls::checked(id);
+    }
     if id == BACKUPS {
         return FORM.with_borrow(|f| f.backups);
     }
@@ -385,6 +395,10 @@ unsafe fn paint(dc: HDC) {
         monitor::paint(dc);
         return;
     }
+    if tls::active() {
+        tls::paint(dc);
+        return;
+    }
     if FORM.with_borrow(|f| f.editing_router) {
         let ssh = crate::endpoint::is_ssh(&read_field(WINDOW.load(Relaxed) as HWND, URL));
         let ros = FORM.with_borrow(|f| f.editing_ros);
@@ -507,7 +521,8 @@ unsafe fn paint(dc: HDC) {
     let step = second();
     if !step {
         world(dc);
-        let ssh = crate::endpoint::is_ssh(&read_field(WINDOW.load(Relaxed) as HWND, URL));
+        let address = read_field(WINDOW.load(Relaxed) as HWND, URL);
+        let ssh = crate::endpoint::is_ssh(&address);
         label(dc, 32, 83, 338, 29, TEXT, true, 0, "Подключение");
         label(
             dc,
@@ -556,6 +571,12 @@ unsafe fn paint(dc: HDC) {
             0,
             if ssh {
                 "Pulse подключит Mihomo и метрики OpenWrt."
+            } else if address.starts_with("https://") {
+                if FORM.with_borrow(|f| f.tls.local) {
+                    "HTTPS · CA Pulse"
+                } else {
+                    "HTTPS · Windows"
+                }
             } else {
                 "Введите IP без http:// для подключения по SSH."
             },
@@ -754,7 +775,10 @@ unsafe fn draw(d: &DRAWITEMSTRUCT) {
                 "+   OpenWrt"
             },
         );
-    } else if matches!(id, PERMIT | AUTO | ALERT | TCP | BACKUPS) {
+    } else if matches!(
+        id,
+        PERMIT | AUTO | ALERT | TCP | BACKUPS | tls::SYSTEM | tls::KEEP
+    ) {
         let on = checked(id);
         SCALE.rect(dc, 0, 7, 32, 18, if on { GREEN } else { 0x39404a }, 18);
         SCALE.rect(
@@ -889,6 +913,7 @@ unsafe fn choose_item(h: HWND, id: i32) {
     }
 }
 unsafe fn page(h: HWND, next: bool) {
+    tls::hide(h);
     FORM.with_borrow_mut(|f| {
         f.editing_router = false;
         f.verification = None;
@@ -908,6 +933,7 @@ unsafe fn page(h: HWND, next: bool) {
         ShowWindow(GetDlgItem(h, id), if visible { SW_SHOW } else { SW_HIDE });
     }
     SetFocus(GetDlgItem(h, if next { GROUP } else { URL }));
+    tls::refresh(h);
     InvalidateRect(h, null(), 0);
 }
 unsafe fn open_router(h: HWND) {
@@ -915,6 +941,7 @@ unsafe fn open_router(h: HWND) {
     edit_router(h, ros);
 }
 unsafe fn edit_router(h: HWND, ros: bool) {
+    tls::hide(h);
     cancel_probe(h);
     let fields = FORM.with_borrow_mut(|f| {
         f.editing_router = true;
@@ -1153,6 +1180,13 @@ unsafe fn discover(h: HWND) {
     }
     let url = read_field(h, URL);
     let key = read_field(h, KEY);
+    let ca = match tls::selected(&url) {
+        Ok(ca) => ca,
+        Err(e) => {
+            status(h, e, RED);
+            return;
+        }
+    };
     reset(h);
     let (send, recv) = mpsc::channel();
     FORM.with_borrow_mut(|f| f.request = Some(recv));
@@ -1164,7 +1198,7 @@ unsafe fn discover(h: HWND) {
         return;
     }
     let _ = crate::lifecycle::spawn("settings", move || {
-        let _ = send.send(discover_connection(&url, &key));
+        let _ = send.send(discover_connection(&url, &key, ca.as_ref()));
     });
 }
 unsafe fn poll(h: HWND) {
@@ -1274,6 +1308,13 @@ unsafe fn save(h: HWND, demo: bool) {
         }
         cfg.mode = config::Mode::Mihomo;
         cfg.url = read_field(h, URL);
+        cfg.controller_ca = match tls::selected(&cfg.url) {
+            Ok(ca) => ca,
+            Err(e) => {
+                status(h, e, RED);
+                return;
+            }
+        };
         key = read_field(h, KEY);
         cfg.mihomo.auto_group = group;
         cfg.mihomo.selector = control;
@@ -1377,6 +1418,7 @@ unsafe extern "system" fn proc(h: HWND, m: u32, wp: usize, lp: isize) -> isize {
                 return 0;
             }
             match id {
+                tls::OPEN..=tls::DONE => tls::command(h, id),
                 GROUP | SELECTOR => choose_item(h, id),
                 BACK => page(h, FORM.with_borrow(|f| f.editing_router)),
                 ROUTER => open_router(h),
@@ -1430,6 +1472,7 @@ unsafe extern "system" fn proc(h: HWND, m: u32, wp: usize, lp: isize) -> isize {
                 }
                 URL | KEY if code == EN_CHANGE as usize => {
                     if id == URL && !GetDlgItem(h, KEY).is_null() {
+                        tls::address_changed(h);
                         FORM.with_borrow_mut(|f| {
                             f.router.routeros = None;
                             f.router.url.clear();
@@ -1494,6 +1537,7 @@ pub unsafe fn key(msg: &MSG) -> bool {
             }
             13 => {
                 let action = match id {
+                    tls::OPEN..=tls::DONE => id,
                     CLOSE | SAVE | DEMO | PROBE | PERMIT | AUTO | ALERT | BACK | GROUP
                     | SELECTOR | ROUTER | VERIFY | DETACH | TCP | BACKUPS | SOURCE | PICK_WAN
                     | PICK_LAN => id,
@@ -1614,6 +1658,7 @@ pub fn show() {
         ]
         .into_iter()
         .chain(monitor::controls())
+        .chain(tls::controls())
         {
             let (class, style) = match id {
                 monitor::FIRST_NUMBER..=monitor::LAST_NUMBER => {
@@ -1677,6 +1722,8 @@ pub fn show() {
             }
         }
         FORM.with_borrow_mut(|f| {
+            f.tls.ca = cfg.controller_ca.clone();
+            f.tls.local = f.tls.ca.is_some();
             f.flags = [false, cfg.autostart, cfg.notifications];
             f.router = RouterFields {
                 routeros: cfg.routeros.clone(),
@@ -1694,6 +1741,7 @@ pub fn show() {
         });
         let connected = !config::first_run() && !cfg.demo();
         if connected {
+            tls::hide(h);
             monitor::init(h, cfg);
         } else {
             page(h, false);
@@ -1733,7 +1781,7 @@ fn live_openwrt_read_only() {
     let mut input = String::new();
     std::io::stdin().read_line(&mut input).unwrap();
     let key = input.trim_end_matches(['\r', '\n']);
-    let (groups, router) = discover_connection(&url, key).unwrap();
+    let (groups, router) = discover_connection(&url, key, None).unwrap();
     let f = router.unwrap();
     data::probe_router(&f.url, key, &f.wan, &f.lan, false, &[], "").unwrap();
     let pool = recommended(&groups).unwrap();
@@ -1748,7 +1796,7 @@ fn live_openwrt_read_only() {
     assert!(!groups[pool].members.is_empty());
     crate::ssh::drop_test_session(&url, key);
     data::probe_router(&f.url, key, &f.wan, &f.lan, false, &[], "").unwrap();
-    let (fresh, _) = discover_connection(&url, key).unwrap();
+    let (fresh, _) = discover_connection(&url, key, None).unwrap();
     assert!(fresh.iter().any(|g| !g.members.is_empty()));
     println!("SSH reconnected and telemetry read again");
 }
