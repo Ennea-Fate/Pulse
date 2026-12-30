@@ -145,19 +145,34 @@ impl SshKeyLogin {
         {
             return Err("Укажите пользователя SSH");
         }
-        let name = &self.identity;
-        if name.is_empty()
-            || name.len() > 255
-            || name.starts_with('.')
-            || name.ends_with('.')
-            || !name
-                .bytes()
-                .all(|b| b.is_ascii_alphanumeric() || b"._-".contains(&b))
-        {
-            return Err("Проверьте файл SSH-ключа в .ssh");
+        if !valid_identity(&self.identity) {
+            return Err("Проверьте файл SSH-ключа");
         }
         Ok(())
     }
+}
+
+// Legacy profiles contain a basename relative to ~/.ssh. A picker selection
+// is an absolute drive path. Never resolve relative directories, UNC or ADS.
+fn valid_identity(name: &str) -> bool {
+    let b = name.as_bytes();
+    if b.len() >= 3 && b[0].is_ascii_alphabetic() && b[1] == b':' && matches!(b[2], b'/' | b'\\') {
+        return name.encode_utf16().count() < 32767
+            && name[3..].split(['\\', '/']).all(|part| {
+                !part.is_empty()
+                    && !part.ends_with(['.', ' '])
+                    && !part
+                        .chars()
+                        .any(|c| c.is_control() || "<>:\"|?*".contains(c))
+            });
+    }
+    !name.is_empty()
+        && name.len() <= 255
+        && !name.starts_with('.')
+        && !name.ends_with('.')
+        && name
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || b"._-".contains(&b))
 }
 
 #[derive(Clone, Serialize, Deserialize)]
@@ -993,6 +1008,8 @@ fn routeros_is_independent_of_the_controller() {
         assert!(bad.validate().is_err());
     }
     let mut login = cfg.routeros.unwrap();
+    login.identity = r"D:\Мои ключи\router key".into();
+    login.validate().unwrap();
     for bad in [
         "",
         "..",
@@ -1000,6 +1017,10 @@ fn routeros_is_independent_of_the_controller() {
         r"..\key",
         "key:stream",
         r"\\server\key",
+        r"D:relative",
+        r"D:\key:stream",
+        r"D:\..\key",
+        r"\\?\D:\key",
     ] {
         login.identity = bad.into();
         assert!(login.validate().is_err());

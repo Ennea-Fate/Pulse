@@ -144,11 +144,24 @@ rustls 0.23.49, rustls-pki-types 1.16.0, time 0.3.55, time-core 0.1.9,
 time-macros 0.2.32, ureq 3.6.1, ureq-proto 0.7.3, utf8-zero 0.8.1,
 x509-parser 0.18.1, yasna 0.6.0.
 
+RouterOS deployment (Apache-2.0): russh-sftp 4.0.0, crossbeam-utils 0.8.23,
+equivalent 1.0.3, hashbrown 0.14.5 and 0.17.2, indexmap 2.15.0, lock_api
+0.4.14, parking_lot_core 0.9.12, ryu 1.0.23, scopeguard 1.2.0, serde_bytes
+0.11.19, smallvec 1.16.7, p12-keystore 0.4.4, block-padding 0.4.2,
+cbc 0.2.1, cms 0.3.0-rc.2, der_derive 0.8.0, flagset 0.4.7, hex 0.4.3,
+pbkdf2 0.13.0, pkcs12 0.2.0-rc.0, pkcs5 0.8.1, rc2 0.9.0,
+salsa20 0.11.0, scrypt 0.12.0 and x509-cert 0.3.2.
+
 MIT license:
 
 - nom 7.1.3: Copyright (c) 2014-2019 Geoffroy Couprie
 - pem 4.0.1: Copyright (c) 2016 Jonathan Creekmore
 - synstructure 0.13.2: Copyright 2016 Nika Layzell
+- dashmap 6.2.1: Copyright (c) 2019 Acrimon
+- jiff and jiff-core 1.1.1: Copyright (c) 2015 Andrew Gallant
+- tokio-util 0.7.20: Copyright (c) Tokio Contributors
+- serde_yaml_ng 0.10.0: Copyright 2024 Antoine Catton, Copyright 2016-2024 David Tolnay
+- unsafe-libyaml 0.2.11
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal

@@ -100,6 +100,11 @@ pub fn import(url: &str, path: &Path) -> Result<LocalCa> {
         }
         pem::parse(text).map_err(|_| INVALID)?.into_contents()
     };
+    from_der(url, der)
+}
+
+pub(crate) fn from_der(url: &str, der: Vec<u8>) -> Result<LocalCa> {
+    target(url)?;
     parse(&der)?;
     Ok(LocalCa {
         url: url.into(),
@@ -247,6 +252,13 @@ pub fn export(
         "Mihomo API: {url}\r\nCA SHA-256: {}\r\n\r\n\
         Copy only mihomo.crt and mihomo.key to the server. Protect the key, then delete the PC copy.\r\n\
         На сервер перенесите только mihomo.crt и mihomo.key. Ограничьте доступ к ключу и удалите копию с ПК.\r\n\
+        MikroTik RouterOS 7.24 (WinBox): Files → create usb1/mihomo_certs and upload both files there. Replace usb1 with your disk.\r\n\
+        MikroTik RouterOS 7.24 (WinBox): Files → создайте usb1/mihomo_certs и загрузите туда оба файла. Замените usb1 именем диска.\r\n\
+        Container → Mounts → + : List = MIHOMO_TLS, Src = /usb1/mihomo_certs, Dst = /etc/mihomo/certs.\r\n\
+        Stop Mihomo, append MIHOMO_TLS to Mount Lists, keep previous lists, apply and start. Skip this if already mounted.\r\n\
+        Остановите Mihomo, добавьте MIHOMO_TLS к Mount Lists, сохранив прежние списки, примените и запустите. Пропустите, если уже смонтировано.\r\n\
+        Edit /etc/mihomo/template/<CONFIG> if present. Use a separate port for HTTP.\r\n\
+        Если есть /etc/mihomo/template/<CONFIG>, правьте этот шаблон. Для HTTP нужен отдельный порт.\r\n\r\n\
         Merge with the existing YAML, keep the API secret. Restrict access to trusted clients.\r\n\
         Объедините с текущим YAML, сохраните secret. Ограничьте доступ доверенными клиентами.\r\n\r\n\
         external-controller-tls: 0.0.0.0:{port}\r\ntls:\r\n  certificate: /etc/mihomo/certs/mihomo.crt\r\n  private-key: /etc/mihomo/certs/mihomo.key\r\n\r\n\

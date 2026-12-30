@@ -1,7 +1,7 @@
 # MikroTik RouterOS 7
 
 1. Connect the Mihomo API using HTTPS or HTTP on localhost. A bare router IP on the first page selects the OpenWrt/OpenClash workflow.
-2. Select a group, open **+ Router**, then **→ RouterOS 7**. Enter a private IPv4 address with optional `:port` (default 22), a dedicated SSH username and the file name of an unencrypted OpenSSH private key in `%USERPROFILE%\.ssh`. Use a separate key with restricted Windows file permissions. Only its name goes into the protected profile. Use `ssh,read` permissions and restrict the account to the monitoring PC.
+2. Select a group, open **+ Router**, then **→ RouterOS 7**. Enter a private IPv4 address, port (default 22) and dedicated SSH username. Click **…** to select an unencrypted OpenSSH private key from `%USERPROFILE%\.ssh` or another local folder. Restrict its Windows file permissions. The protected profile stores the path. Legacy filenames still resolve relative to `.ssh`. Use `ssh,read` permissions and restrict the account to the monitoring PC.
 3. Leave both interfaces blank and test. Compare the SHA-256 host fingerprint with a trusted source before accepting. A changed key blocks login. After independently verifying a replacement, close Pulse and remove only the corresponding `%LOCALAPPDATA%\Pulse\routeros-<ip>-<port>.pin` to repeat verification.
 4. Choose different WAN and LAN interfaces, test again and save. To remove telemetry, open the router settings, disconnect and save.
 

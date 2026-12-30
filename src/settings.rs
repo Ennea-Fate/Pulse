@@ -1,13 +1,18 @@
 //! Modeless connection wizard. Discovery results belong to a single input revision.
 use super::*;
+#[path = "ip_fields.rs"]
+mod ip;
 #[path = "monitor_settings.rs"]
 mod monitor;
 #[path = "tls_settings.rs"]
 mod tls;
+const PICK_IDENTITY: i32 = 110;
 use std::cell::RefCell;
 use windows_sys::Win32::UI::{
     Controls::{DRAWITEMSTRUCT, EM_LIMITTEXT, EM_SETSEL, ODS_FOCUS, ODS_SELECTED},
-    Input::KeyboardAndMouse::{EnableWindow, GetFocus, GetKeyState, SetFocus, VK_CONTROL},
+    Input::KeyboardAndMouse::{
+        EnableWindow, GetFocus, GetKeyState, IsWindowEnabled, SetFocus, VK_CONTROL,
+    },
 };
 static SCALE: WindowScale = WindowScale::new();
 fn px(n: i32) -> i32 {
@@ -235,7 +240,7 @@ unsafe fn read_field(h: HWND, id: i32) -> String {
     let mut s = vec![0; len as usize];
     let n = GetWindowTextW(child, s.as_mut_ptr(), len);
     let value = String::from_utf16_lossy(&s[..n as usize]);
-    if matches!(id, KEY | ROUTER_KEY) {
+    if matches!(id, KEY | ROUTER_KEY | tls::API) {
         value
     } else {
         value.trim().to_owned()
@@ -427,7 +432,7 @@ unsafe fn paint(dc: HDC) {
             false,
             0,
             if ros {
-                "SSH · только чтение. Ключ из папки %USERPROFILE%\\.ssh"
+                "SSH · только чтение. Выберите закрытый ключ."
             } else if ssh {
                 "Используется основное подключение по SSH."
             } else {
@@ -441,7 +446,7 @@ unsafe fn paint(dc: HDC) {
                 136,
                 442,
                 if ros {
-                    "IPv4 · SSH порт через двоеточие (по умолчанию 22)"
+                    "IP роутера · порт SSH (по умолчанию 22)"
                 } else if ssh {
                     "IP роутера"
                 } else {
@@ -460,7 +465,7 @@ unsafe fn paint(dc: HDC) {
                 },
             ),
             (SSH_USER, 34, 214, 211, "Пользователь SSH"),
-            (IDENTITY, 265, 214, 211, "Имя файла ключа"),
+            (IDENTITY, 265, 214, 211, "Закрытый ключ SSH"),
             (WAN, 34, 292, 211, "Интерфейс WAN"),
             (LAN, 265, 292, 211, "Интерфейс LAN"),
         ] {
@@ -494,6 +499,7 @@ unsafe fn paint(dc: HDC) {
             );
             SCALE.rect(dc, x + 1, y + 26, width - 2, 39, CARD, 13);
         }
+        ip::paint(dc, ROUTER_URL);
         label(
             dc,
             34,
@@ -560,6 +566,7 @@ unsafe fn paint(dc: HDC) {
             );
             SCALE.rect(dc, 35, y + 30, W - 70, 44, CARD, 14);
         }
+        ip::paint(dc, URL);
         label(
             dc,
             34,
@@ -578,7 +585,7 @@ unsafe fn paint(dc: HDC) {
                     "HTTPS · Windows"
                 }
             } else {
-                "Введите IP без http:// для подключения по SSH."
+                "Выберите протокол или URL для ввода домена."
             },
         );
         if !ssh {
@@ -914,6 +921,8 @@ unsafe fn choose_item(h: HWND, id: i32) {
 }
 unsafe fn page(h: HWND, next: bool) {
     tls::hide(h);
+    ip::hide(h, ROUTER_URL);
+    ShowWindow(GetDlgItem(h, PICK_IDENTITY), SW_HIDE);
     FORM.with_borrow_mut(|f| {
         f.editing_router = false;
         f.verification = None;
@@ -932,7 +941,13 @@ unsafe fn page(h: HWND, next: bool) {
         };
         ShowWindow(GetDlgItem(h, id), if visible { SW_SHOW } else { SW_HIDE });
     }
-    SetFocus(GetDlgItem(h, if next { GROUP } else { URL }));
+    if next {
+        ip::hide(h, URL);
+        SetFocus(GetDlgItem(h, GROUP));
+    } else {
+        ip::show(h, URL, false);
+        ip::focus(h, URL);
+    }
     tls::refresh(h);
     InvalidateRect(h, null(), 0);
 }
@@ -942,6 +957,11 @@ unsafe fn open_router(h: HWND) {
 }
 unsafe fn edit_router(h: HWND, ros: bool) {
     tls::hide(h);
+    ip::hide(h, URL);
+    ShowWindow(
+        GetDlgItem(h, PICK_IDENTITY),
+        if ros { SW_SHOW } else { SW_HIDE },
+    );
     cancel_probe(h);
     let fields = FORM.with_borrow_mut(|f| {
         f.editing_router = true;
@@ -995,7 +1015,12 @@ unsafe fn edit_router(h: HWND, ros: bool) {
     });
     InvalidateRect(GetDlgItem(h, TCP), null(), 0);
     InvalidateRect(GetDlgItem(h, SOURCE), null(), 0);
-    SetFocus(GetDlgItem(h, if ssh { WAN } else { ROUTER_URL }));
+    ip::show(h, ROUTER_URL, ros);
+    if ssh {
+        SetFocus(GetDlgItem(h, WAN));
+    } else {
+        ip::focus(h, ROUTER_URL);
+    }
     InvalidateRect(h, null(), 0);
 }
 unsafe fn pick_interface(h: HWND, id: i32) {
@@ -1400,6 +1425,8 @@ unsafe extern "system" fn proc(h: HWND, m: u32, wp: usize, lp: isize) -> isize {
         WM_TIMER if wp == 1 => poll(h),
         WM_TIMER if wp == 2 => poll_router(h),
         WM_TIMER if wp == 3 => monitor::tick(h),
+        WM_TIMER if wp == 4 => tls::poll(h),
+        WM_CLOSE if tls::busy() => return 0,
         WM_CLOSE => {
             DestroyWindow(h);
         }
@@ -1413,12 +1440,24 @@ unsafe extern "system" fn proc(h: HWND, m: u32, wp: usize, lp: isize) -> isize {
         WM_COMMAND => {
             let id = (wp & 65535) as i32;
             let code = wp >> 16;
+            if (ip::FIRST..=ip::LAST).contains(&id) {
+                if !tls::busy() {
+                    ip::command(h, id, code);
+                }
+                return 0;
+            }
+            if tls::busy()
+                || (tls::active() && id != CLOSE && !(tls::SYSTEM..=tls::APPLY).contains(&id))
+            {
+                return 0;
+            }
             if monitor::active() && id != CLOSE {
                 monitor::command(h, id, code);
                 return 0;
             }
             match id {
-                tls::OPEN..=tls::DONE => tls::command(h, id),
+                tls::OPEN..=tls::APPLY if code == 0 => tls::command(h, id),
+                PICK_IDENTITY => tls::pick_key(h, IDENTITY),
                 GROUP | SELECTOR => choose_item(h, id),
                 BACK => page(h, FORM.with_borrow(|f| f.editing_router)),
                 ROUTER => open_router(h),
@@ -1527,6 +1566,9 @@ pub unsafe fn key(msg: &MSG) -> bool {
     }
     if msg.message == WM_KEYDOWN {
         let id = GetDlgCtrlID(GetFocus());
+        if ip::key(h, id, msg.wParam) {
+            return true;
+        }
         if monitor::active() && monitor::key(h, id, msg.wParam) {
             return true;
         }
@@ -1537,7 +1579,9 @@ pub unsafe fn key(msg: &MSG) -> bool {
             }
             13 => {
                 let action = match id {
-                    tls::OPEN..=tls::DONE => id,
+                    tls::HOST..=tls::FILE => tls::RUN,
+                    tls::API => tls::APPLY,
+                    tls::OPEN..=tls::APPLY | PICK_IDENTITY => id,
                     CLOSE | SAVE | DEMO | PROBE | PERMIT | AUTO | ALERT | BACK | GROUP
                     | SELECTOR | ROUTER | VERIFY | DETACH | TCP | BACKUPS | SOURCE | PICK_WAN
                     | PICK_LAN => id,
@@ -1550,7 +1594,17 @@ pub unsafe fn key(msg: &MSG) -> bool {
             }
             65 if matches!(
                 id,
-                URL | KEY | INTERVAL | ROUTER_URL | ROUTER_KEY | WAN | LAN | SSH_USER | IDENTITY
+                URL | KEY
+                    | INTERVAL
+                    | ROUTER_URL
+                    | ROUTER_KEY
+                    | WAN
+                    | LAN
+                    | SSH_USER
+                    | IDENTITY
+                    | tls::FILE
+                    | tls::USER
+                    | tls::API
             ) && GetKeyState(VK_CONTROL as i32) < 0 =>
             {
                 SendMessageW(GetFocus(), EM_SETSEL, 0, -1);
@@ -1614,7 +1668,7 @@ pub fn show() {
         let font =
             crate::typeface::gdi_font(px(16), false, CLEARTYPE_NATURAL_QUALITY as _) as usize;
         for (id, label, x, y, sx, sy) in [
-            (URL, "", 48, 226, 413, 23),
+            (URL, "", 145, 226, 314, 23),
             (KEY, "", 48, 346, 413, 23),
             (PROBE, "Подключиться", 278, 467, 198, 46),
             (GROUP, "Группа", 34, 175, 442, 41),
@@ -1629,11 +1683,12 @@ pub fn show() {
             ),
             (INTERVAL, "", 190, 365, 45, 21),
             (ROUTER, "OpenWrt", 320, 358, 156, 35),
-            (ROUTER_URL, "", 48, 171, 413, 23),
+            (ROUTER_URL, "", 145, 171, 314, 23),
             (ROUTER_KEY, "", 48, 249, 413, 23),
             (SOURCE, "RouterOS / OpenWrt", 315, 54, 161, 36),
             (SSH_USER, "", 48, 249, 183, 23),
-            (IDENTITY, "", 279, 249, 183, 23),
+            (IDENTITY, "", 279, 249, 137, 23),
+            (PICK_IDENTITY, "…", 422, 239, 54, 41),
             (PICK_WAN, "WAN  ▾", 34, 370, 211, 34),
             (PICK_LAN, "LAN  ▾", 265, 370, 211, 34),
             (WAN, "", 48, 327, 183, 23),
@@ -1659,14 +1714,16 @@ pub fn show() {
         .into_iter()
         .chain(monitor::controls())
         .chain(tls::controls())
+        .chain(ip::controls())
         {
             let (class, style) = match id {
+                id if ip::numeric(id) => ("EDIT", ES_NUMBER | ES_CENTER),
                 monitor::FIRST_NUMBER..=monitor::LAST_NUMBER => {
                     ("EDIT", ES_NUMBER | ES_AUTOHSCROLL)
                 }
-                monitor::NAME | monitor::DOMAIN => ("EDIT", ES_AUTOHSCROLL),
+                monitor::NAME | monitor::DOMAIN | tls::HOST..=tls::FILE => ("EDIT", ES_AUTOHSCROLL),
                 URL | ROUTER_URL | WAN | LAN | SSH_USER | IDENTITY => ("EDIT", ES_AUTOHSCROLL),
-                KEY | ROUTER_KEY => ("EDIT", ES_PASSWORD | ES_AUTOHSCROLL),
+                KEY | ROUTER_KEY | tls::API => ("EDIT", ES_PASSWORD | ES_AUTOHSCROLL),
                 INTERVAL => ("EDIT", ES_NUMBER),
 
                 _ => ("BUTTON", BS_OWNERDRAW),
@@ -1695,6 +1752,7 @@ pub fn show() {
                     c,
                     EM_LIMITTEXT,
                     match id {
+                        IDENTITY | tls::FILE => 32766,
                         INTERVAL => 4,
                         monitor::FIRST_NUMBER..=monitor::LAST_NUMBER => 5,
                         monitor::NAME => 64,
@@ -1752,8 +1810,7 @@ pub fn show() {
             SetFocus(GetDlgItem(h, monitor::GENERAL));
             return;
         }
-        SetFocus(GetDlgItem(h, URL));
-        SendMessageW(GetDlgItem(h, URL), EM_SETSEL, 0, 0);
+        ip::focus(h, URL);
     }
 }
 

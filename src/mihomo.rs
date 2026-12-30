@@ -76,7 +76,7 @@ fn request(
     deprecated,
     reason = "ring is the existing Windows SSH and certificate backend"
 )]
-fn crypto_provider() -> std::sync::Arc<rustls::crypto::CryptoProvider> {
+pub(crate) fn crypto_provider() -> std::sync::Arc<rustls::crypto::CryptoProvider> {
     rustls::crypto::ring::default_provider().into()
 }
 
@@ -308,7 +308,11 @@ fn send(
 pub fn proxies(url: &str, key: &str) -> Result<Value, &'static str> {
     fetch_proxies(url, key, config::get().controller_ca.as_ref())
 }
-fn fetch_proxies(url: &str, key: &str, ca: Option<&LocalCa>) -> Result<Value, &'static str> {
+pub(crate) fn fetch_proxies(
+    url: &str,
+    key: &str,
+    ca: Option<&LocalCa>,
+) -> Result<Value, &'static str> {
     let v: Value = serde_json::from_slice(&request(url, key, None, ca)?).map_err(|_| BAD_API)?;
     if !v["proxies"].is_object() {
         return Err(BAD_API);

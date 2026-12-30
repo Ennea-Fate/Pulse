@@ -236,13 +236,17 @@ enum Credential {
         digest: [u8; 32],
     },
 }
-const BAD_KEY: &str = "Проверьте файл SSH-ключа в .ssh";
+const BAD_KEY: &str = "Проверьте файл SSH-ключа";
 fn read_key(filename: &str) -> Result<Vec<u8>> {
     use std::io::Read;
-    let dir =
-        std::path::PathBuf::from(std::env::var_os("USERPROFILE").ok_or(BAD_KEY)?).join(".ssh");
-    let _locks = crate::update::local_dirs(&dir).ok_or(BAD_KEY)?;
-    let (mut file, len) = crate::update::regular(&dir.join(filename)).ok_or(BAD_KEY)?;
+    let mut path = std::path::PathBuf::from(filename);
+    if !path.is_absolute() {
+        path = std::path::PathBuf::from(std::env::var_os("USERPROFILE").ok_or(BAD_KEY)?)
+            .join(".ssh")
+            .join(path);
+    }
+    let _locks = crate::update::local_dirs(path.parent().ok_or(BAD_KEY)?).ok_or(BAD_KEY)?;
+    let (mut file, len) = crate::update::regular(&path).ok_or(BAD_KEY)?;
     if !(1..=65536).contains(&len) {
         return Err(BAD_KEY);
     }
@@ -267,6 +271,11 @@ async fn session(target: Target, credential: Credential) -> Result<Arc<Session>>
             return Ok(s.clone());
         }
     }
+    let active = authenticate(target, credential, pin).await?;
+    *current = Some(active.clone());
+    Ok(active)
+}
+async fn authenticate(target: Target, credential: Credential, pin: String) -> Result<Arc<Session>> {
     let mut handle = connect(target, Some(pin.clone()), Default::default()).await?;
     match &credential {
         Credential::Password(password) => {
@@ -319,7 +328,6 @@ async fn session(target: Target, credential: Credential) -> Result<Arc<Session>>
         credential,
         handle,
     });
-    *current = Some(active.clone());
     Ok(active)
 }
 async fn execute(
@@ -333,6 +341,14 @@ async fn execute(
         return Err(LOST);
     }
     let connection = session(target, credential).await?;
+    run_channel(&connection, command, input, failure).await
+}
+async fn run_channel(
+    connection: &Session,
+    command: &str,
+    input: &[u8],
+    failure: &'static str,
+) -> Result<Vec<u8>> {
     let mut pending = Pending(Some(&connection.healthy));
     let handle = &connection.handle;
     let mut channel = handle.channel_open_session().await.map_err(|_| LOST)?;
@@ -401,16 +417,8 @@ pub(super) fn run(
     })
 }
 pub fn routeros(c: &crate::config::SshKeyLogin, command: &'static str) -> Result<Vec<u8>> {
-    use sha2::{Digest, Sha256};
+    let credential = key_credential(c)?;
     let target = Target::routeros(c)?;
-    let mut bytes = read_key(&c.identity)?;
-    let digest = Sha256::digest(&bytes).into();
-    bytes.fill(0);
-    let credential = Credential::Key {
-        user: c.user.clone(),
-        filename: c.identity.clone(),
-        digest,
-    };
     runtime()?.block_on(async {
         timeout(
             Duration::from_secs(12),
@@ -419,6 +427,96 @@ pub fn routeros(c: &crate::config::SshKeyLogin, command: &'static str) -> Result
         .await
         .map_err(|_| DEADLINE)?
     })
+}
+fn key_credential(c: &crate::config::SshKeyLogin) -> Result<Credential> {
+    use sha2::{Digest, Sha256};
+    c.validate()?;
+    let mut bytes = read_key(&c.identity)?;
+    let digest = Sha256::digest(&bytes).into();
+    bytes.fill(0);
+    let credential = Credential::Key {
+        user: c.user.clone(),
+        filename: c.identity.clone(),
+        digest,
+    };
+    Ok(credential)
+}
+
+// Administrative sessions are never put in the telemetry connection cache.
+pub(crate) struct Admin(Arc<Session>);
+const SFTP: &str = "Проверьте доступ SFTP на MikroTik";
+impl Admin {
+    fn wait<T>(f: impl std::future::Future<Output = Result<T>>) -> Result<T> {
+        runtime()?.block_on(async {
+            timeout(Duration::from_secs(45), f)
+                .await
+                .map_err(|_| DEADLINE)?
+        })
+    }
+    pub fn check_sftp(&self) -> Result<()> {
+        Self::wait(async { self.files().await?.close().await.map_err(|_| SFTP) })
+    }
+    pub(crate) fn login(c: &crate::config::SshKeyLogin) -> Result<Self> {
+        trust_routeros(c)?;
+        let target = Target::routeros(c)?;
+        let pin = read_pin(&target.file())?;
+        let admin = Self(Self::wait(authenticate(target, key_credential(c)?, pin))?);
+        Ok(admin)
+    }
+    pub fn command(&self, cmd: &str) -> Result<String> {
+        let bytes = Self::wait(run_channel(&self.0, cmd, &[], "Ошибка команды RouterOS"))?;
+        String::from_utf8(bytes)
+            .map(|s| s.trim().to_owned())
+            .map_err(|_| LOST)
+    }
+    async fn files(&self) -> Result<russh_sftp::client::SftpSession> {
+        let ch = self
+            .0
+            .handle
+            .channel_open_session()
+            .await
+            .map_err(|_| LOST)?;
+        ch.request_subsystem(true, "sftp").await.map_err(|_| SFTP)?;
+        russh_sftp::client::SftpSession::new(ch.into_stream())
+            .await
+            .map_err(|_| SFTP)
+    }
+    pub fn download(&self, path: &str) -> Result<zeroize::Zeroizing<Vec<u8>>> {
+        use tokio::io::AsyncReadExt;
+        Self::wait(async {
+            let s = self.files().await?;
+            let file = s.open(path).await.map_err(|_| SFTP)?;
+            let mut data = zeroize::Zeroizing::new(Vec::new());
+            file.take(65537)
+                .read_to_end(&mut data)
+                .await
+                .map_err(|_| SFTP)?;
+            if data.is_empty() || data.len() > 65536 {
+                return Err(SFTP);
+            }
+            Ok(data)
+        })
+    }
+    pub fn upload(&self, path: &str, data: &[u8]) -> Result<()> {
+        use russh_sftp::protocol::OpenFlags;
+        use tokio::io::AsyncWriteExt;
+        Self::wait(async {
+            let s = self.files().await?;
+            let mut file = s
+                .open_with_flags(
+                    path,
+                    OpenFlags::WRITE | OpenFlags::CREATE | OpenFlags::EXCLUDE,
+                )
+                .await
+                .map_err(|_| SFTP)?;
+            file.write_all(data).await.map_err(|_| SFTP)?;
+            file.shutdown().await.map_err(|_| SFTP)
+        })?;
+        if self.download(path)?.as_slice() != data {
+            return Err(SFTP);
+        }
+        Ok(())
+    }
 }
 #[cfg(test)]
 mod tests {
