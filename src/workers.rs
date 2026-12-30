@@ -19,8 +19,10 @@ pub(super) fn start(id: usize) -> std::io::Result<()> {
     *session().control.lock().unwrap() = Some(tx);
     if c.has_router() {
         lifecycle::spawn("telemetry", move || watch(id))?;
-        lifecycle::spawn("services", services::run)?;
-        lifecycle::spawn("wan", move || alerts::net_loop(id))?;
+        if c.telemetry() != config::Telemetry::RouterOs {
+            lifecycle::spawn("services", services::run)?;
+            lifecycle::spawn("wan", move || alerts::net_loop(id))?;
+        }
         if c.telemetry() == config::Telemetry::OpenWrtSsh && c.ssh_backups {
             lifecycle::spawn("backup", sync_worker)?;
         }

@@ -10,6 +10,7 @@ pub fn snapshot() -> Option<Value> {
     let raw = match c.telemetry() {
         Telemetry::Demo => return Some(demo::snapshot()),
         Telemetry::Disabled => return None,
+        Telemetry::RouterOs => crate::routeros::snapshot(c.routeros.as_ref()?).ok()?,
         Telemetry::OpenWrtSsh | Telemetry::Adapter => {
             mihomo::report(&c.router_url, &c.router_key, Report::Snapshot).ok()?
         }

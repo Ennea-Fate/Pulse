@@ -127,6 +127,40 @@ impl Default for Appearance {
     }
 }
 #[derive(Clone, Serialize, Deserialize)]
+pub struct SshKeyLogin {
+    pub host: String,
+    pub port: u16,
+    pub user: String,
+    pub identity: String,
+}
+
+impl SshKeyLogin {
+    pub fn validate(&self) -> Result<(), &'static str> {
+        if crate::endpoint::address(&self.host).is_none() || self.port == 0 {
+            return Err("Укажите локальный IPv4 и порт SSH");
+        }
+        if self.user.trim().is_empty()
+            || self.user.len() > 128
+            || self.user.chars().any(char::is_control)
+        {
+            return Err("Укажите пользователя SSH");
+        }
+        let name = &self.identity;
+        if name.is_empty()
+            || name.len() > 255
+            || name.starts_with('.')
+            || name.ends_with('.')
+            || !name
+                .bytes()
+                .all(|b| b.is_ascii_alphanumeric() || b"._-".contains(&b))
+        {
+            return Err("Проверьте файл SSH-ключа в .ssh");
+        }
+        Ok(())
+    }
+}
+
+#[derive(Clone, Serialize, Deserialize)]
 pub struct Config {
     #[serde(default)]
     pub appearance: Appearance,
@@ -141,6 +175,8 @@ pub struct Config {
     pub stale_seconds: u64,
     pub router_url: String,
     pub router_key: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub routeros: Option<SshKeyLogin>,
     pub wan: String,
     pub lan: String,
     pub tcp_enabled: bool,
@@ -168,6 +204,7 @@ impl Default for Config {
             stale_seconds: 390,
             router_url: String::new(),
             router_key: String::new(),
+            routeros: None,
             wan: "eth1".into(),
             lan: "lan1".into(),
             tcp_enabled: false,
@@ -181,6 +218,7 @@ pub enum Telemetry {
     Disabled,
     Demo,
     OpenWrtSsh,
+    RouterOs,
     Adapter,
 }
 
@@ -191,6 +229,8 @@ impl Config {
     pub fn telemetry(&self) -> Telemetry {
         if self.demo() {
             Telemetry::Demo
+        } else if self.routeros.is_some() {
+            Telemetry::RouterOs
         } else if self.router_url.is_empty() {
             Telemetry::Disabled
         } else if crate::endpoint::is_ssh(&self.router_url) {
@@ -222,7 +262,19 @@ impl Config {
         if !self.demo() {
             crate::endpoint::validate_url(&self.url)?;
             if self.has_router() {
-                crate::endpoint::validate_url(&self.router_url)?;
+                if let Some(connection) = &self.routeros {
+                    if self.ssh()
+                        || !self.router_url.is_empty()
+                        || !self.router_key.is_empty()
+                        || self.tcp_enabled
+                        || self.ssh_backups
+                    {
+                        return Err("Несовместимые настройки RouterOS");
+                    }
+                    connection.validate()?;
+                } else {
+                    crate::endpoint::validate_url(&self.router_url)?;
+                }
                 if (self.ssh() || crate::endpoint::is_ssh(&self.router_url))
                     && self.url != self.router_url
                 {
@@ -614,6 +666,7 @@ fn isolated_autostart_round_trip() {
 }
 pub fn save(mut config: Config, mut key: String) -> Result<(), &'static str> {
     if config.demo() {
+        config.routeros = None;
         key.clear();
         config.router_key.clear();
         config.router_url.clear();
@@ -879,6 +932,62 @@ fn appearance_upgrade_and_round_trip() {
     }
     old.appearance.scale = 0;
     assert!(old.validate().is_err());
+}
+
+#[test]
+fn routeros_is_independent_of_the_controller() {
+    let host = [192u8, 168, 1, 1].map(|v| v.to_string()).join(".");
+    let cfg = Config {
+        mode: Mode::Mihomo,
+        url: "https://example.org".into(),
+        routeros: Some(SshKeyLogin {
+            host: host.clone(),
+            port: 2222,
+            user: "reader".into(),
+            identity: "monitor_key".into(),
+        }),
+        ..Default::default()
+    };
+    cfg.validate().unwrap();
+    let saved = serde_json::to_value(&cfg).unwrap();
+    assert_eq!(saved["router_url"], "");
+    assert_eq!(saved["router_key"], "");
+    let restored: Config = serde_json::from_value(saved).unwrap();
+    assert_eq!(restored.telemetry(), Telemetry::RouterOs);
+    assert!(restored.has_router() && !restored.ssh());
+    assert_eq!(restored.routeros.unwrap().port, 2222);
+    for bad in [
+        Config {
+            url: host,
+            ..cfg.clone()
+        },
+        Config {
+            router_url: "https://example.org".into(),
+            ..cfg.clone()
+        },
+        Config {
+            tcp_enabled: true,
+            ..cfg.clone()
+        },
+        Config {
+            ssh_backups: true,
+            ..cfg.clone()
+        },
+    ] {
+        assert!(bad.validate().is_err());
+    }
+    let mut login = cfg.routeros.unwrap();
+    for bad in [
+        "",
+        "..",
+        "../test",
+        r"..\key",
+        "key:stream",
+        r"\\server\key",
+    ] {
+        login.identity = bad.into();
+        assert!(login.validate().is_err());
+    }
 }
 
 #[test]
